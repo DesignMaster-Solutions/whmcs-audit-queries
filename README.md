@@ -11,8 +11,9 @@ Every query here:
 | Folder | What it finds |
 |---|---|
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
+| [duplicate-invoices](duplicate-invoices/) | Why the second invoice appeared: daily tasks run twice, blank open invoices, service, add-on or domain dates moved with an invoice open |
 
-More folders are on the way (duplicate invoices, unpaid invoices that will never be paid, paid but suspended, unbilled services, free promo codes, fake signups). Open an issue with the problem you are chasing and the query that would have caught it.
+More folders are on the way (unpaid invoices that will never be paid, paid but suspended, unbilled services, free promo codes, fake signups). Open an issue with the problem you are chasing and the query that would have caught it.
 
 ## How to run safely
 

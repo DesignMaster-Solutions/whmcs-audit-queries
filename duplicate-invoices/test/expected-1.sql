@@ -1,0 +1,1 @@
+SELECT DATE(CURDATE() - INTERVAL 3 DAY) AS day, 2 AS daily_runs;

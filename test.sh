@@ -12,7 +12,10 @@ for dir in */; do
   $MYSQL "$db" < "$dir/test/fixture.sql"
   for q in "$dir"/[0-9]*.sql; do
     n=$(basename "$q" | cut -d- -f1)
-    if diff -u "$dir/test/expected-$n.tsv" <($MYSQL -B "$db" < "$q"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
+    # Queries that look back from today keep their expected rows as SQL, so the dates move with the clock.
+    if [ -f "$dir/test/expected-$n.sql" ]; then exp=$($MYSQL -B "$db" < "$dir/test/expected-$n.sql")
+    else exp=$(cat "$dir/test/expected-$n.tsv"); fi
+    if diff -u <(printf '%s\n' "$exp") <($MYSQL -B "$db" < "$q"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
   done
   $MYSQL -e "DROP DATABASE $db;"
 done
