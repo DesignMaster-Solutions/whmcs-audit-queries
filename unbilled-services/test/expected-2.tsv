@@ -1,0 +1,5 @@
+kind	id	userid	item	amount
+addon	22	1	Daily Backup	3.00
+domain	34	2	undated.example	15.00
+service	7	2	nodate.example	120.00
+service	8	2	nulldate.example	12.00
