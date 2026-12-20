@@ -1,0 +1,4 @@
+id	code	recurring	recurfor	uses	expirationdate	requires
+1	TEST100	1	0	4	0000-00-00	
+2	FREE2099	0	0	0	2099-12-31	
+3	BUNDLE	0	0	2	NULL	5
