@@ -12,6 +12,7 @@ Every query here:
 |---|---|
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
 | [duplicate-invoices](duplicate-invoices/) | Why the second invoice appeared: daily tasks run twice, blank open invoices, service, add-on or domain dates moved with an invoice open |
+| [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
 
 More folders are on the way (paid but suspended, unbilled services, free promo codes, fake signups). Open an issue with the problem you are chasing and the query that would have caught it.
