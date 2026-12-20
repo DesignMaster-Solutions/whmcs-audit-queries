@@ -1,0 +1,2 @@
+SELECT 302 AS id, 4 AS userid, CURDATE() - INTERVAL 200 DAY AS duedate, 25.00 AS total, 1 AS overdue_notices_off
+UNION ALL SELECT 301, 3, CURDATE() - INTERVAL 120 DAY, 20.00, 0;
