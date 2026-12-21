@@ -1,0 +1,4 @@
+id	status	datecreated	orders	paid_invoices
+101	Inactive	2026-03-01	1	0
+102	Inactive	2026-03-01	2	0
+103	Active	2026-03-01	1	2
