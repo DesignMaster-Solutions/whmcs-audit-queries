@@ -1,11 +1,13 @@
 # WHMCS audit queries
 
+[![test](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/actions/workflows/test.yml/badge.svg)](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/actions/workflows/test.yml)
+
 Read-only SQL that finds billing and client-data problems in a WHMCS database: money booked twice, invoices nobody will pay, services WHMCS never bills, duplicate clients and more. One folder per problem.
 
 Every query here:
 
 - only reads (`SELECT`), never changes a row;
-- reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on MySQL 8 and 9;
+- reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
 ## Start here: one paste, 40 checks
