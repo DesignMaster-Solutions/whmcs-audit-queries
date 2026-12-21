@@ -12,6 +12,7 @@ Every query here:
 |---|---|
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
 | [duplicate-clients](duplicate-clients/) | One person on two accounts: same e-mail, one Gmail inbox written two ways, same tax ID, same phone and last name, mistyped provider |
+| [domain-renewal-price](domain-renewal-price/) | Domains still renewing at an old price, renewals or registrations at 0.00, extensions that cannot be renewed, swapped prices, free transfers |
 | [duplicate-invoices](duplicate-invoices/) | Why the second invoice appeared: daily tasks run twice, blank open invoices, service, add-on or domain dates moved with an invoice open |
 | [fake-signups](fake-signups/) | One mailbox behind many client names, signup bursts from one IP, days of declined cards, and whether those accounts ever paid |
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
