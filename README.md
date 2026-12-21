@@ -8,6 +8,24 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on MySQL 8 and 9;
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
+## Start here: one paste, 40 checks
+
+Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
+
+```
+rows_found  query_file
+4           duplicate-payments/2-paid-more-than-invoice-total.sql
+1           duplicate-payments/1-same-transaction-id-twice.sql
+0           unbilled-services/2-no-next-due-date.sql
+...
+```
+
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 13 of the 40 checks had rows on one, 6 on the other.
+
+Two queries are left out because a row count says nothing there: `tax-not-charged/1` shows your tax settings, and `fake-signups/4` needs client IDs from you.
+
+## Every folder
+
 | Folder | What it finds |
 |---|---|
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
@@ -36,6 +54,8 @@ Open an issue with the problem you are chasing and the query that would have cau
 ./test.sh                                        # local MySQL as root
 MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh
 ```
+
+After changing a query, rebuild the summary with `./build-start-here.sh > start-here.sql`; the test fails if it is out of date or counts wrong.
 
 Each folder's `test/fixture.sql` creates only the columns the queries read, with one broken and one healthy case per query. No real client data lives in this repository.
 
