@@ -68,6 +68,7 @@ Each folder's `test/fixture.sql` creates only the columns the queries read, with
 
 These queries come from the guides at [designmastersolutions.com/whmcs-addons](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace). The same checks, plus many more, run inside the WHMCS admin as addons, with a link to each record and a CSV export:
 
+- [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) (free): runs the billing checks and shows how many records each one finds and the amount per currency, without the list of records.
 - [Brasa Billing Audit](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace): payments, invoices, credit, suspensions and unbilled items.
 - [Brasa Duplicate Clients](https://marketplace.whmcs.com/product/9274-brasa-duplicate-clients?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace): duplicate and fake client accounts before you merge.
 - [Brasa Pricing Audit](https://marketplace.whmcs.com/product/9275-brasa-pricing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace): prices, promo codes, taxes and currencies.

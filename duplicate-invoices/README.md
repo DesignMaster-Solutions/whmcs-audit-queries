@@ -26,4 +26,5 @@ The plain case, the same period on two invoices, is [duplicate-payments/3-same-p
 ## Full guide and the addon
 
 - Step-by-step guide with the fixes: [Find duplicate invoices in WHMCS](https://www.designmastersolutions.com/whmcs-addons/whmcs-duplicate-invoices/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
+- Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
 - The same period on two invoices and blank open invoices, flagged inside the WHMCS admin with a link to each invoice and an e-mail when a new one appears: [Brasa Billing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
