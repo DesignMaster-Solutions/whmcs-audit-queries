@@ -1,0 +1,3 @@
+client_id	invoice_id	status	invoice_total	received	credited	balance_now	unexplained
+6	601	Paid	100.00	100.00	100.00	100.00	100.00
+9	901	Cancelled	90.00	90.00	90.00	25.00	25.00
