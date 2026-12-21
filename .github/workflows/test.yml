@@ -1,17 +1,24 @@
 name: test
 on: [push, pull_request]
 jobs:
-  mysql:
+  sql:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # cPanel servers ship MariaDB, so it is tested next to MySQL.
+        db: ['mysql:8.0', 'mariadb:10.11', 'mariadb:11.4']
+    name: ${{ matrix.db }}
     services:
-      mysql:
-        image: mysql:8.0
+      db:
+        image: ${{ matrix.db }}
         env:
           MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
         ports: ['3306:3306']
-        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
-      # mysql:8 restarts once after init, so the health check can pass before it really accepts connections.
-      - run: for i in $(seq 30); do mysql -h 127.0.0.1 -u root -proot -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+      # The server restarts once after init, so wait until it really accepts connections.
+      - run: for i in $(seq 60); do mysql -h 127.0.0.1 -u root -proot -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+      - run: mysql -h 127.0.0.1 -u root -proot -B -N -e 'SELECT VERSION()'
       - run: MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh
