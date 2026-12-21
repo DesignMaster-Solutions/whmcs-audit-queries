@@ -49,6 +49,59 @@ WHERE ABS(c.credit - COALESCE(s.logged, 0)) > 0.01
 ORDER BY ABS(c.credit - COALESCE(s.logged, 0)) DESC, c.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'currency-missing-prices/1-items-with-no-price-row.sql' AS query_file FROM (
+SELECT 'product' AS item_type, p.id, p.name, cur.code AS currency
+FROM tblproducts p
+CROSS JOIN tblcurrencies cur
+LEFT JOIN tblpricing r ON r.type = 'product' AND r.relid = p.id AND r.currency = cur.id
+WHERE p.retired = 0 AND p.paytype <> 'free' AND r.id IS NULL
+UNION ALL
+SELECT 'addon', a.id, a.name, cur.code
+FROM tbladdons a
+CROSS JOIN tblcurrencies cur
+LEFT JOIN tblpricing r ON r.type = 'addon' AND r.relid = a.id AND r.currency = cur.id
+WHERE a.retired = 0 AND a.billingcycle NOT IN ('free', 'free account') AND r.id IS NULL
+ORDER BY currency, item_type, name
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'currency-missing-prices/2-cycles-off-or-free-in-another-currency.sql' AS query_file FROM (
+SELECT p.id, p.name, cur.code AS currency,
+       CONCAT_WS(', ',
+         IF(d.monthly >= 0 AND o.monthly < 0, 'Monthly', NULL),
+         IF(p.paytype = 'recurring' AND d.quarterly >= 0 AND o.quarterly < 0, 'Quarterly', NULL),
+         IF(p.paytype = 'recurring' AND d.semiannually >= 0 AND o.semiannually < 0, 'Semi-Annually', NULL),
+         IF(p.paytype = 'recurring' AND d.annually >= 0 AND o.annually < 0, 'Annually', NULL),
+         IF(p.paytype = 'recurring' AND d.biennially >= 0 AND o.biennially < 0, 'Biennially', NULL),
+         IF(p.paytype = 'recurring' AND d.triennially >= 0 AND o.triennially < 0, 'Triennially', NULL)) AS off_here,
+       CONCAT_WS(', ',
+         IF(d.monthly > 0 AND o.monthly = 0, 'Monthly', NULL),
+         IF(p.paytype = 'recurring' AND d.quarterly > 0 AND o.quarterly = 0, 'Quarterly', NULL),
+         IF(p.paytype = 'recurring' AND d.semiannually > 0 AND o.semiannually = 0, 'Semi-Annually', NULL),
+         IF(p.paytype = 'recurring' AND d.annually > 0 AND o.annually = 0, 'Annually', NULL),
+         IF(p.paytype = 'recurring' AND d.biennially > 0 AND o.biennially = 0, 'Biennially', NULL),
+         IF(p.paytype = 'recurring' AND d.triennially > 0 AND o.triennially = 0, 'Triennially', NULL)) AS free_here
+FROM tblproducts p
+JOIN tblcurrencies dc ON dc.`default` = 1
+JOIN tblpricing d ON d.type = 'product' AND d.relid = p.id AND d.currency = dc.id
+JOIN tblpricing o ON o.type = 'product' AND o.relid = p.id AND o.currency <> dc.id
+JOIN tblcurrencies cur ON cur.id = o.currency
+WHERE p.retired = 0 AND p.paytype <> 'free'
+HAVING off_here <> '' OR free_here <> ''
+ORDER BY currency, p.name
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'currency-missing-prices/3-domain-extensions-with-no-price.sql' AS query_file FROM (
+SELECT t.extension, cur.code AS currency,
+       IF(reg.id IS NULL, 'no price', 'priced') AS register,
+       IF(ren.id IS NULL, 'no price', 'priced') AS renew
+FROM tbldomainpricing t
+CROSS JOIN tblcurrencies cur
+LEFT JOIN tblpricing reg ON reg.type = 'domainregister' AND reg.relid = t.id AND reg.currency = cur.id
+LEFT JOIN tblpricing ren ON ren.type = 'domainrenew' AND ren.relid = t.id AND ren.currency = cur.id
+WHERE reg.id IS NULL OR ren.id IS NULL
+ORDER BY cur.code, t.extension
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'domain-renewal-price/1-registration-or-renewal-at-zero.sql' AS query_file FROM (
 SELECT t.extension, c.code AS currency, r.msetupfee AS register_1y, n.msetupfee AS renew_1y
 FROM tbldomainpricing t

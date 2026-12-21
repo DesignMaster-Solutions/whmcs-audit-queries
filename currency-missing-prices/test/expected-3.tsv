@@ -1,0 +1,4 @@
+extension	currency	register	renew
+.io	EUR	no price	no price
+.net	EUR	priced	no price
+.io	GBP	no price	no price
