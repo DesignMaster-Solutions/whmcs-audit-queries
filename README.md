@@ -16,6 +16,7 @@ Every query here:
 | [fake-signups](fake-signups/) | One mailbox behind many client names, signup bursts from one IP, days of declined cards, and whether those accounts ever paid |
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
+| [tax-not-charged](tax-not-charged/) | Why invoices go out without tax: the switch, rules that never match, two rules for one place, paid items with Apply Tax off |
 | [unbilled-services](unbilled-services/) | Active services, add-ons and domains WHMCS never invoices: no open invoice, empty or far-off due date, add-ons whose service was deleted |
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
 

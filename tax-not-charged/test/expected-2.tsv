@@ -1,0 +1,5 @@
+id	level	name	country	state	taxrate
+4	1	ICMS	Brazil		17.000
+5	1	GST	AU		1000.000
+6	1	Zero	CA		0.000
+7	1	 	DE		19.000
