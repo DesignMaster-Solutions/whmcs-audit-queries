@@ -1,0 +1,44 @@
+name: Request a check
+description: A billing, client or pricing problem in WHMCS that none of the queries here catches yet.
+title: "Check request: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe what went wrong in your WHMCS, in your own words. You do not need to write SQL.
+        Never paste real client names, emails, card data or invoice contents: use made-up examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you saw, and how you found out (a client complained, the books did not match, a report looked odd).
+      placeholder: "Example: a client paid an invoice twice through two gateways and the second payment stayed as credit nobody noticed."
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Closest area
+      options:
+        - Payments and invoices
+        - Unpaid or overdue invoices
+        - Suspensions and services
+        - Duplicate or fake client accounts
+        - Prices, promo codes and currencies
+        - Taxes
+        - Domains
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What a query should list
+      description: One line per row you would want to see. Which table it lives in, if you know.
+      placeholder: "Example: invoices with two payments whose total is above the invoice total (tblaccounts, tblinvoices)."
+  - type: input
+    id: versions
+    attributes:
+      label: WHMCS and database version
+      placeholder: "Example: WHMCS 8.13, MariaDB 10.11"

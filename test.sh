@@ -25,4 +25,12 @@ for dir in */; do
   $MYSQL -e "DROP DATABASE $db;"
 done
 if ./build-start-here.sh | diff -u start-here.sql -; then echo "ok   start-here.sql"; else echo "FAIL start-here.sql is out of date: ./build-start-here.sh > start-here.sql"; fail=1; fi
+# Issue forms: valid YAML with the keys GitHub needs, and every form the README links to exists.
+for f in .github/ISSUE_TEMPLATE/*.yml; do
+  [ "$(basename "$f")" = config.yml ] && continue
+  if ruby -ryaml -e 'y = YAML.load_file(ARGV[0]); abort unless y["name"] && y["description"] && y["body"].is_a?(Array) && y["body"].all? { |e| e["type"] && e["attributes"] }' "$f"; then echo "ok   $f"; else echo "FAIL $f is not a valid issue form"; fail=1; fi
+done
+for t in $(grep -o 'template=[a-z0-9-]*\.yml' README.md | cut -d= -f2); do
+  if [ -f ".github/ISSUE_TEMPLATE/$t" ]; then echo "ok   README links $t"; else echo "FAIL README links missing form $t"; fail=1; fi
+done
 exit $fail

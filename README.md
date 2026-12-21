@@ -42,7 +42,7 @@ Two queries are left out because a row count says nothing there: `tax-not-charge
 | [unbilled-services](unbilled-services/) | Active services, add-ons and domains WHMCS never invoices: no open invoice, empty or far-off due date, add-ons whose service was deleted |
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
 
-Open an issue with the problem you are chasing and the query that would have caught it.
+Chasing a problem none of these catches? [Request a check](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=request-a-check.yml) in plain words, no SQL needed. A query errors or lists the wrong rows on your database? [Tell us here](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
 
 ## How to run safely
 

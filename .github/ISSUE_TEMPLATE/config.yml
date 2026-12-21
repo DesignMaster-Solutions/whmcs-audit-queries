@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Step-by-step guides for each problem
+    url: https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace
+    about: What each query finds, how to read the rows and how to fix them inside WHMCS.
+  - name: The same checks inside the WHMCS admin (addons)
+    url: https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace
+    about: Brasa Billing Audit, Duplicate Clients and Pricing Audit run these checks with a link to each record.

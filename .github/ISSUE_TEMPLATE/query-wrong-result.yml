@@ -1,0 +1,36 @@
+name: A query errors or lists the wrong rows
+description: A query from this repository fails on your database, or lists rows that are fine (or misses ones that are not).
+title: "Wrong result: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste real client names, emails, card data or invoice contents. Replace them with made-up values; IDs and amounts are enough.
+  - type: input
+    id: query
+    attributes:
+      label: Query file
+      placeholder: "Example: duplicate-payments/1-same-transaction-id-twice.sql"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The error message, or which row is wrong and why it is fine (or which case the query missed).
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: WHMCS and database version
+      description: "In phpMyAdmin or mysql: SELECT VERSION();"
+      placeholder: "Example: WHMCS 8.13, MariaDB 10.11.20"
+    validations:
+      required: true
+  - type: input
+    id: prefix
+    attributes:
+      label: Table prefix, if not tbl
