@@ -392,6 +392,60 @@ HAVING renewing_at_zero > 0
 ORDER BY p.code
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-price-clients/1-services-under-todays-price.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
+       h.amount AS billed_at, CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) AS price_today
+FROM tblhosting h
+JOIN tblclients c ON c.id = h.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN tblproducts p ON p.id = h.packageid
+JOIN tblpricing r ON r.type = 'product' AND r.relid = h.packageid AND r.currency = c.currency
+LEFT JOIN tblclientgroups g ON g.id = c.groupid
+LEFT JOIN tblpromotions pr ON pr.id = h.promoid
+WHERE h.domainstatus = 'Active' AND (h.promoid = 0 OR pr.recurring = 0) AND COALESCE(g.discountpercent, 0) = 0
+  AND h.amount > 0 AND h.amount < CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) - 0.01
+ORDER BY p.name, h.billingcycle, h.amount, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-price-clients/2-one-line-per-old-price.sql' AS query_file FROM (
+SELECT p.id AS product_id, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
+       h.amount AS billed_at,
+       CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) AS price_today,
+       COUNT(*) AS services
+FROM tblhosting h
+JOIN tblclients c ON c.id = h.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN tblproducts p ON p.id = h.packageid
+JOIN tblpricing r ON r.type = 'product' AND r.relid = h.packageid AND r.currency = c.currency
+LEFT JOIN tblclientgroups g ON g.id = c.groupid
+LEFT JOIN tblpromotions pr ON pr.id = h.promoid
+WHERE h.domainstatus = 'Active' AND (h.promoid = 0 OR pr.recurring = 0) AND COALESCE(g.discountpercent, 0) = 0
+  AND h.amount > 0 AND h.amount < CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) - 0.01
+GROUP BY p.id, p.name, h.billingcycle, h.qty, cur.code, h.amount, price_today
+ORDER BY services DESC, product, product_id, billed_at
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-price-clients/3-addons-under-todays-price.sql' AS query_file FROM (
+SELECT a.id AS addon_service_id, a.hostingid AS service_id, a.userid, ad.name AS addon,
+       a.billingcycle, cur.code AS currency, a.recurring AS billed_at,
+       ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS price_today
+FROM tblhostingaddons a
+JOIN tblclients c ON c.id = a.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN tbladdons ad ON ad.id = a.addonid
+JOIN tblpricing r ON r.type = 'addon' AND r.relid = a.addonid AND r.currency = c.currency
+LEFT JOIN tblclientgroups g ON g.id = c.groupid
+WHERE a.status = 'Active' AND COALESCE(g.discountpercent, 0) = 0
+  AND a.recurring > 0 AND a.recurring < ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
+    'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) - 0.01
+ORDER BY ad.name, a.recurring, a.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'paid-but-suspended/1-suspended-overdue-but-paid-ahead.sql' AS query_file FROM (
 SELECT id, userid, domain, nextduedate, suspendreason
 FROM tblhosting
