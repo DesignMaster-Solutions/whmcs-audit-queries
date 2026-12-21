@@ -15,6 +15,7 @@ Every query here:
 | [domain-renewal-price](domain-renewal-price/) | Domains still renewing at an old price, renewals or registrations at 0.00, extensions that cannot be renewed, swapped prices, free transfers |
 | [duplicate-invoices](duplicate-invoices/) | Why the second invoice appeared: daily tasks run twice, blank open invoices, service, add-on or domain dates moved with an invoice open |
 | [fake-signups](fake-signups/) | One mailbox behind many client names, signup bursts from one IP, days of declined cards, and whether those accounts ever paid |
+| [free-billing-cycles](free-billing-cycles/) | Products and add-ons with a billing cycle priced at 0.00, per currency, hidden ones included |
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
 | [tax-not-charged](tax-not-charged/) | Why invoices go out without tax: the switch, rules that never match, two rules for one place, paid items with Apply Tax off |

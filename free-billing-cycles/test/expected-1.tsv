@@ -1,0 +1,5 @@
+id	name	currency	hidden	free_cycles
+1	Shared Plus	USD	0	monthly
+2	Promo Starter	USD	0	quarterly
+7	Setup Help	USD	0	onetime
+3	VPS Large	USD	1	triennially

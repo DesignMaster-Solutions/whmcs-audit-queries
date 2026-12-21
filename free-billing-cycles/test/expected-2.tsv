@@ -1,0 +1,6 @@
+id	name	currency	hidden	free_cycles
+1	Backups	USD	0	monthly
+3	Priority	USD	0	quarterly semiannually
+6	Install	USD	0	onetime
+2	SSL	USD	1	annually
+8	Staff Tool	USD	1	monthly
