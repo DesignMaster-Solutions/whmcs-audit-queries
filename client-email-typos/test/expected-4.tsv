@@ -1,0 +1,5 @@
+found_in	record_id	client_id	email	profile_email	gets_invoices
+contact	1	4	books@outlok.com	dina@hotmail.com.br	1
+contact	2	4	tech@yahoo.con	dina@hotmail.com.br	0
+login	1	19	pia@gmail.con	pia@gmail.com	NULL
+login	3	NULL	old@icloud.con	NULL	NULL

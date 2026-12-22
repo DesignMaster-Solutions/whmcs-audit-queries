@@ -8,7 +8,7 @@ One person on two accounts means split invoices, credit sitting on the account n
 | [2-same-gmail-inbox.sql](2-same-gmail-inbox.sql) | One Gmail inbox written with dots or a `+tag`, on two accounts with the same full name. |
 | [3-same-tax-id.sql](3-same-tax-id.sql) | One tax ID with and without dots, dashes or slashes. Needs MySQL 8 or MariaDB 10. |
 | [4-same-phone-and-last-name.sql](4-same-phone-and-last-name.sql) | Same last name and the same last 10 digits of the phone, so a country code does not hide the match. |
-| [5-mistyped-provider.sql](5-mistyped-provider.sql) | `gmial.com`, `hotmail.con` and other typos. That client gets no invoice e-mail and never matches the queries above: search the part before the @ for the other account. |
+| [5-mistyped-provider.sql](5-mistyped-provider.sql) | `gmial.com`, `hotmail.con` and other typos. That client gets no invoice e-mail and never matches the queries above: search the part before the @ for the other account. Longer list, plus contacts and logins: [../client-email-typos](../client-email-typos/). |
 
 ## Why query 2 asks for the same full name
 

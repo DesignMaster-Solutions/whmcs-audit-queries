@@ -49,6 +49,72 @@ WHERE ABS(c.credit - COALESCE(s.logged, 0)) > 0.01
 ORDER BY ABS(c.credit - COALESCE(s.logged, 0)) DESC, c.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-email-typos/1-mistyped-provider.sql' AS query_file FROM (
+SELECT c.id, c.email, c.status,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services,
+       (SELECT COUNT(*) FROM tblinvoices i WHERE i.userid = c.id AND i.status = 'Unpaid') AS unpaid_invoices
+FROM tblclients c
+WHERE SUBSTRING_INDEX(LOWER(TRIM(c.email)), '@', -1) IN
+  ('gmial.com', 'gmai.com', 'gmal.com', 'gmail.co', 'gmail.con', 'gmaill.com', 'gnail.com', 'gamil.com',
+   'hotmial.com', 'hotmal.com', 'hotmail.con', 'hotmai.com', 'outlook.con', 'outlok.com', 'yaho.com',
+   'yahoo.con', 'gmail.com.br', 'gmail.cm', 'gmail.comm', 'gmeil.com', 'hotnail.com', 'hotmail.cm',
+   'outlook.comm', 'yahoo.cm', 'icloud.con', 'iclould.com', 'gmail.vom', 'gmail.xom', 'gmail.com.com',
+   'gmaik.com', 'hotmaill.com', 'hotmil.com', 'hotmeil.com', 'hotmail.com.com', 'yahho.com',
+   'outlook.com.com', 'hotmial.com.br', 'hotmal.com.br', 'hotmail.com.rb', 'yaho.com.br', 'yahoo.com.rb',
+   'outlok.com.br', 'uol.com.rb', 'bol.com.rb', 'terra.com.rb', 'ig.com.rb', 'live.cm', 'icloud.cm',
+   'gmail.com.rb', 'outlook.com.rb', 'hotmail.com.bt', 'yahoo.com.bt', 'uol.com.bt', 'terra.com.bt',
+   'gmail.com.b', 'hotmail.com.b', 'yahoo.com.b', 'outlook.com.b', 'uol.com.b', 'bol.com.b', 'terra.com.b',
+   'ig.com.b', 'gmail.com.bt', 'outlook.com.bt', 'bol.com.bt', 'ig.com.bt', 'hotmail.co', 'outlook.co',
+   'yahoo.co', 'icloud.co', 'gmail.om', 'hotmail.om', 'outlook.om', 'yahoo.om', 'gmail.ocm', 'hotmail.ocm',
+   'outlook.ocm', 'yahoo.ocm', 'htmail.com', 'gmsil.com')
+ORDER BY active_services DESC, unpaid_invoices DESC, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-email-typos/2-cannot-receive-mail.sql' AS query_file FROM (
+SELECT id, email, status
+FROM tblclients
+WHERE email NOT REGEXP '^[^@[:space:]]+@[^@[:space:]]+[.]([A-Za-z]{2,}|[Xx][Nn]--[A-Za-z0-9-]+)$'
+   OR email LIKE '%..%' OR email LIKE '%,%' OR email LIKE '%@.%'
+ORDER BY id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-email-typos/3-same-mailbox-two-domains.sql' AS query_file FROM (
+SELECT SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1) AS mailbox, LOWER(TRIM(lastname)) AS last_name, COUNT(*) AS accounts,
+       GROUP_CONCAT(CONCAT(id, ' ', TRIM(email), ' ', status) ORDER BY id SEPARATOR ' | ') AS clients
+FROM tblclients
+WHERE TRIM(lastname) <> '' AND email LIKE '%@%'
+GROUP BY SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), LOWER(TRIM(lastname))
+HAVING COUNT(DISTINCT SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1)) > 1
+ORDER BY MIN(id)
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-email-typos/4-contacts-and-logins.sql' AS query_file FROM (
+SELECT x.found_in, x.record_id, x.client_id, x.email, c.email AS profile_email, x.gets_invoices
+FROM (
+  SELECT 'contact' AS found_in, id AS record_id, userid AS client_id, email, invoiceemails AS gets_invoices
+  FROM tblcontacts
+  UNION ALL
+  SELECT 'login', u.id, uc.client_id, u.email, NULL
+  FROM tblusers u
+  LEFT JOIN tblusers_clients uc ON uc.auth_user_id = u.id
+) x
+LEFT JOIN tblclients c ON c.id = x.client_id
+WHERE SUBSTRING_INDEX(LOWER(TRIM(x.email)), '@', -1) IN
+  ('gmial.com', 'gmai.com', 'gmal.com', 'gmail.co', 'gmail.con', 'gmaill.com', 'gnail.com', 'gamil.com',
+   'hotmial.com', 'hotmal.com', 'hotmail.con', 'hotmai.com', 'outlook.con', 'outlok.com', 'yaho.com',
+   'yahoo.con', 'gmail.com.br', 'gmail.cm', 'gmail.comm', 'gmeil.com', 'hotnail.com', 'hotmail.cm',
+   'outlook.comm', 'yahoo.cm', 'icloud.con', 'iclould.com', 'gmail.vom', 'gmail.xom', 'gmail.com.com',
+   'gmaik.com', 'hotmaill.com', 'hotmil.com', 'hotmeil.com', 'hotmail.com.com', 'yahho.com',
+   'outlook.com.com', 'hotmial.com.br', 'hotmal.com.br', 'hotmail.com.rb', 'yaho.com.br', 'yahoo.com.rb',
+   'outlok.com.br', 'uol.com.rb', 'bol.com.rb', 'terra.com.rb', 'ig.com.rb', 'live.cm', 'icloud.cm',
+   'gmail.com.rb', 'outlook.com.rb', 'hotmail.com.bt', 'yahoo.com.bt', 'uol.com.bt', 'terra.com.bt',
+   'gmail.com.b', 'hotmail.com.b', 'yahoo.com.b', 'outlook.com.b', 'uol.com.b', 'bol.com.b', 'terra.com.b',
+   'ig.com.b', 'gmail.com.bt', 'outlook.com.bt', 'bol.com.bt', 'ig.com.bt', 'hotmail.co', 'outlook.co',
+   'yahoo.co', 'icloud.co', 'gmail.om', 'hotmail.om', 'outlook.om', 'yahoo.om', 'gmail.ocm', 'hotmail.ocm',
+   'outlook.ocm', 'yahoo.ocm', 'htmail.com', 'gmsil.com')
+ORDER BY x.found_in, x.record_id, x.client_id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'currency-missing-prices/1-items-with-no-price-row.sql' AS query_file FROM (
 SELECT 'product' AS item_type, p.id, p.name, cur.code AS currency
 FROM tblproducts p
