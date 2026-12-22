@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 77 checks
+## Start here: one paste, 82 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -36,6 +36,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [cancellation-requests](cancellation-requests/) | Services still running for free after the client asked to cancel, clients billed or charged after asking, add-ons left active on a cancelled service |
 | [card-not-charged](card-not-charged/) | Clients on a card gateway WHMCS cannot charge: no saved card, a card that expires before the renewal, auto charge turned off, overdue with a good card on file |
 | [client-email-typos](client-email-typos/) | Clients whose invoices never arrive: misspelled providers, addresses that cannot receive mail, and logins or contacts still wrong after the profile was fixed |
+| [cron-not-running](cron-not-running/) | Why everything stopped at once: cron no longer called, daily run skipped or dead halfway, days missed, one task left behind |
 | [currency-missing-prices](currency-missing-prices/) | Products, add-ons and domain extensions with no price in a second currency, cycles disabled or 0.00 there but sold in the default one |
 | [account-credit](account-credit/) | Overdue invoices the client's own credit already pays, "Overpayment" credit with no money behind it, balances the credit log does not explain |
 | [domain-not-renewed](domain-not-renewed/) | Domains whose renewal the client paid and that never renewed, the registrar error behind each one, and domains that expire before their next invoice |

@@ -15,7 +15,7 @@ The plain case, the same period on two invoices, is [duplicate-payments/3-same-p
 
 - Run on a copy of the database or with a read-only user.
 - Cancel the invoice that is still open, after checking the client has not paid it. If the client paid both, the money arrived twice: see [duplicate-payments](../duplicate-payments/) before refunding or crediting anything.
-- Keep a single crontab entry for `cron.php`. Every five minutes is fine, WHMCS performs the daily tasks once a day. Do not schedule it with `--force`.
+- Keep a single crontab entry for `cron.php`. Every five minutes is fine, WHMCS performs the daily tasks once a day. Do not schedule it with `--force`. Cron stopped instead of running twice? See [cron-not-running](../cron-not-running/).
 - Change a next due date only after the invoice for the current date is paid, or after you cancel that open invoice.
 - After a registrar sync that moved many domain dates, run query 4 again.
 

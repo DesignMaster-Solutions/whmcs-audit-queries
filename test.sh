@@ -22,6 +22,13 @@ for dir in */; do
     rows=$(($(printf '%s\n' "$exp" | wc -l) - 1))
     if ! grep -qxF "$rows"$'\t'"$q" <<< "$counts"; then echo "FAIL start-here.sql: $q should count $rows"; fail=1; fi
   done
+  # Queries that read one settings row need a second state to prove they stay quiet on a healthy install.
+  if [ -f "$dir/test/healthy.sql" ]; then
+    $MYSQL "$db" < "$dir/test/healthy.sql"
+    for q in "$dir"/[0-9]*.sql; do
+      if [ -z "$($MYSQL -B "$db" < "$q")" ]; then echo "ok   $q (healthy)"; else echo "FAIL $q lists rows on a healthy install"; fail=1; fi
+    done
+  fi
   $MYSQL -e "DROP DATABASE $db;"
 done
 if ./build-start-here.sh | diff -u start-here.sql -; then echo "ok   start-here.sql"; else echo "FAIL start-here.sql is out of date: ./build-start-here.sh > start-here.sql"; fail=1; fi

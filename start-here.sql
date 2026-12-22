@@ -311,6 +311,65 @@ WHERE SUBSTRING_INDEX(LOWER(TRIM(x.email)), '@', -1) IN
 ORDER BY x.found_in, x.record_id, x.client_id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'cron-not-running/1-cron-stopped.sql' AS query_file FROM (
+SELECT c.last_cron_call, l.last_activity, TIMESTAMPDIFF(HOUR, c.last_cron_call, l.last_activity) AS hours_silent
+FROM (SELECT MAX(date) AS last_activity FROM tblactivitylog) l
+LEFT JOIN (SELECT CAST(value AS DATETIME) AS last_cron_call FROM tblconfiguration
+           WHERE setting = 'lastCronInvocationTime') c ON 1 = 1
+WHERE l.last_activity IS NOT NULL
+  AND (c.last_cron_call IS NULL OR c.last_cron_call < l.last_activity - INTERVAL 2 HOUR)
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cron-not-running/2-daily-run-skipped.sql' AS query_file FROM (
+SELECT (SELECT value FROM tblconfiguration WHERE setting = 'DailyCronExecutionHour') AS daily_hour,
+       d.last_daily_run, c.last_cron_call, TIMESTAMPDIFF(HOUR, d.last_daily_run, c.last_cron_call) AS hours_since_daily_run
+FROM (SELECT CAST(value AS DATETIME) AS last_cron_call FROM tblconfiguration
+      WHERE setting = 'lastCronInvocationTime' AND value > '') c
+LEFT JOIN (SELECT CAST(value AS DATETIME) AS last_daily_run FROM tblconfiguration
+           WHERE setting = 'lastDailyCronInvocationTime' AND value > '') d ON 1 = 1
+WHERE d.last_daily_run IS NULL OR d.last_daily_run < c.last_cron_call - INTERVAL 26 HOUR
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cron-not-running/3-daily-run-did-not-finish.sql' AS query_file FROM (
+SELECT r.started, (SELECT l.description FROM tblactivitylog l
+                   WHERE l.id >= r.id AND (r.next_start IS NULL OR l.id < r.next_start) AND l.description LIKE 'Cron Job:%'
+                   ORDER BY l.id DESC LIMIT 1) AS last_line
+FROM (
+  SELECT s.id, s.date AS started,
+         MIN(CASE WHEN n.description LIKE 'Cron Job: Starting Daily%' THEN n.id END) AS next_start,
+         MIN(CASE WHEN n.description LIKE 'Cron Job: Completed Daily%' THEN n.id END) AS next_end
+  FROM (SELECT id, date FROM tblactivitylog WHERE description LIKE 'Cron Job: Starting Daily Automation Tasks%') s
+  LEFT JOIN (SELECT id, description FROM tblactivitylog
+             WHERE description LIKE 'Cron Job: Starting Daily Automation Tasks%' OR description LIKE 'Cron Job: Completed Daily Automation Tasks%') n ON n.id > s.id
+  GROUP BY s.id, s.date
+) r
+JOIN (SELECT MAX(date) AS last_activity FROM tblactivitylog) m
+WHERE (r.next_end IS NULL OR r.next_end > r.next_start)
+  AND r.started >= m.last_activity - INTERVAL 90 DAY
+  AND r.started < m.last_activity - INTERVAL 2 HOUR
+ORDER BY r.started DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cron-not-running/4-days-without-a-daily-run.sql' AS query_file FROM (
+SELECT s.date AS run_before, MIN(n.date) AS run_after, DATEDIFF(MIN(n.date), s.date) - 1 AS days_missed
+FROM (SELECT id, date FROM tblactivitylog WHERE description LIKE 'Cron Job: Starting Daily Automation Tasks%') s
+JOIN (SELECT id, date FROM tblactivitylog WHERE description LIKE 'Cron Job: Starting Daily Automation Tasks%') n ON n.id > s.id
+JOIN (SELECT MAX(date) AS last_activity FROM tblactivitylog) m
+WHERE s.date >= m.last_activity - INTERVAL 90 DAY
+GROUP BY s.id, s.date
+HAVING days_missed > 0
+ORDER BY run_before DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cron-not-running/5-tasks-left-behind.sql' AS query_file FROM (
+SELECT t.name AS task, s.last_run, s.next_due, TIMESTAMPDIFF(HOUR, s.next_due, m.latest_run) AS hours_late, s.in_progress
+FROM tbltask t
+JOIN tbltask_status s ON s.task_id = t.id
+JOIN (SELECT MAX(last_run) AS latest_run FROM tbltask_status) m
+WHERE t.is_enabled = 1 AND t.is_periodic = 1 AND s.next_due < m.latest_run - INTERVAL 1 DAY
+ORDER BY s.next_due, t.name
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'currency-missing-prices/1-items-with-no-price-row.sql' AS query_file FROM (
 SELECT 'product' AS item_type, p.id, p.name, cur.code AS currency
 FROM tblproducts p

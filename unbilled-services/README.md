@@ -19,7 +19,7 @@ Queries 1 to 3 leave out free and one-time items, items priced at zero, and doma
 - Queries 2 and 3: set the correct next due date on the service, add-on or domain and save. The cron bills it from there.
 - Query 4: there is no service page to open it from. Cancel it through the WHMCS API, `UpdateClientAddon` with the add-on `id` and status `Cancelled`.
 - Whether to bill the client for the months that were missed is a decision for you and the client, not for the query.
-- Many rows at once? Check under Utilities > Automation Status that the cron runs every day.
+- Many rows at once? Check under Utilities > Automation Status that the cron runs every day, or run [cron-not-running](../cron-not-running/).
 
 ## Test
 
