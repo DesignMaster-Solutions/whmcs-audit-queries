@@ -19,7 +19,7 @@ On WHMCS 9, marking an invoice as paid while it still has a balance [creates a c
 
 - Query 2 found 84 invoices on one install and none on the other. All 84 had no gateway payment at all.
 - Query 1 found one invoice on one install and two on the other. We looked both of those up at the gateway: one had been charged and the transaction never reached WHMCS, the other had no matching charge.
-- Query 5 found one invoice: the card was charged, the invoice was cancelled three weeks later, and the gateway shows no refund.
+- Query 5 found one invoice: the card was charged, the invoice was cancelled three weeks later, and the gateway shows no refund. It was not owed to the client after all: they had disputed the charge three days after the cancellation, we lost, and the bank had already returned the money. WHMCS had no record of the dispute.
 - Queries 3, 4 and 6 returned nothing on either.
 
 ## Before you act
@@ -29,7 +29,7 @@ On WHMCS 9, marking an invoice as paid while it still has a balance [creates a c
 - Rows from queries 1 and 2, money found: WHMCS does not let you add a payment from the invoice once it is Paid, Refunded or Cancelled. Add it under Billing > Transactions, then check that the client did not end up with credit they should not have. If the period is already closed for tax, ask your accountant before you add anything.
 - Rows from queries 1 and 2, no money found: it may be a courtesy or a trade. If it was a mistake, bill the client again.
 - Rows from query 4: decide whether the client still owes it. If so, bill it again. If not, cancel or suspend the service.
-- Rows from query 5: refund the client at the gateway or agree on a credit. WHMCS cannot refund a transaction from an invoice that is already Cancelled.
+- Rows from query 5: open the charge at the gateway and check for a dispute first. A lost chargeback does not show as a refund, and refunding or crediting it pays the client twice. No dispute: refund the client at the gateway or agree on a credit. WHMCS cannot refund a transaction from an invoice that is already Cancelled.
 - Rows from query 6: open the invoice and compare the transactions with the balance before you change the status, then check that the service's next due date moved.
 
 ## Limits
