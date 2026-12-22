@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 MYSQL=${MYSQL:-"mysql -u root"}
 fail=0
+# A query that only lists rows under another setting gets test/before-N.sql, undone when the session closes.
+before() { if [ -f "$dir/test/before-$1.sql" ]; then echo "START TRANSACTION;"; cat "$dir/test/before-$1.sql"; fi; }
 for dir in */; do
   dir=${dir%/}; [ -f "$dir/test/fixture.sql" ] || continue
   db="waq_test_${dir//-/_}"
@@ -16,9 +18,10 @@ for dir in */; do
     # Queries that look back from today keep their expected rows as SQL, so the dates move with the clock.
     if [ -f "$dir/test/expected-$n.sql" ]; then exp=$($MYSQL -B "$db" < "$dir/test/expected-$n.sql")
     else exp=$(cat "$dir/test/expected-$n.tsv"); fi
-    if diff -u <(printf '%s\n' "$exp") <($MYSQL -B "$db" < "$q"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
+    if diff -u <(printf '%s\n' "$exp") <({ before "$n"; cat "$q"; } | $MYSQL -B "$db"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
     # start-here.sql must report as many rows as the query itself returns (header line excluded).
     case $q in fake-signups/4-*|before-merging-clients/[12]-*|tax-not-charged/1-*|free-domain-renewals/[23]-*) continue ;; esac
+    [ ! -f "$dir/test/before-$n.sql" ] || counts+=$'\n'$({ before "$n"; ./build-start-here.sh "$q"; } | $MYSQL -B -N "$db")
     rows=$(($(printf '%s\n' "$exp" | wc -l) - 1))
     if ! grep -qxF "$rows"$'\t'"$q" <<< "$counts"; then echo "FAIL start-here.sql: $q should count $rows"; fail=1; fi
   done

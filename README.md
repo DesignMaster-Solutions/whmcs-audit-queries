@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 92 checks
+## Start here: one paste, 97 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +22,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 29 of the 92 checks had rows on one, 18 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 31 of the 97 checks had rows on one, 18 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -48,6 +48,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
 | [invoice-numbers](invoice-numbers/) | The same invoice number on two invoices, numbers missing from the sequence, paid invoices with no number, a counter about to repeat |
 | [late-fees](late-fees/) | Late fees charged on the due date or twice, invoices left open only by the fee, fees that never came in, late invoices with no fee |
+| [not-terminated](not-terminated/) | Overdue accounts WHMCS never removes from the server: termination that fails every day, never tried or turned off, closed in WHMCS but maybe still hosted, trials that never end |
 | [old-price-clients](old-price-clients/) | Clients still billed at the old price after an increase: services and add-ons under today's price, grouped for the Bulk Pricing Updater |
 | [paid-but-pending](paid-but-pending/) | Services, add-ons and domains the client paid for that never left Pending, and the setup or registrar error behind each one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |

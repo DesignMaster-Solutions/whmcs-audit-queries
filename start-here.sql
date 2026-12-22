@@ -958,6 +958,101 @@ WHERE i.status IN ('Unpaid', 'Overdue', 'Paid') AND i.total > 0
 ORDER BY i.duedate, i.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'not-terminated/1-termination-keeps-failing.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.nextduedate, f.failures, l.date AS last_failure,
+       SUBSTRING(l.description, LOCATE(' - Error: ', l.description) + 10) AS last_error
+FROM (
+  SELECT CASE WHEN description LIKE '%Service ID: %' THEN 'service' ELSE 'addon' END AS kind,
+         CAST(SUBSTRING_INDEX(SUBSTRING(description, LOCATE(' ID: ', description) + 5), ' ', 1) AS UNSIGNED) AS item_id,
+         SUM(description LIKE 'Module Terminate Failed%') AS failures,
+         MAX(CASE WHEN description LIKE 'Module Terminate Failed%' THEN id END) AS last_failed_log,
+         MAX(id) AS last_log
+  FROM tblactivitylog
+  WHERE description LIKE 'Module Terminate Failed - Service ID: %' OR description LIKE 'Module Terminate Failed - Addon ID: %'
+     OR description LIKE 'Module Terminate Successful - Service ID: %' OR description LIKE 'Module Terminate Successful - Addon ID: %'
+  GROUP BY kind, item_id
+) f
+JOIN (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, nextduedate FROM tblhosting
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status, a.nextduedate
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = f.kind AND x.item_id = f.item_id
+JOIN tblactivitylog l ON l.id = f.last_failed_log
+WHERE f.last_log = f.last_failed_log
+  AND x.status IN ('Active', 'Suspended')
+  AND x.nextduedate > '1000-01-01' AND x.nextduedate < CURDATE()
+ORDER BY f.failures DESC, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'not-terminated/2-past-termination-days.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.service_status, x.nextduedate,
+       DATEDIFF(CURDATE(), x.nextduedate) AS days_overdue, s.days AS termination_days, x.suspension_override
+FROM (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, domainstatus AS service_status, nextduedate, billingcycle,
+         overideautosuspend AS suspension_override
+  FROM tblhosting
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status, COALESCE(h.domainstatus, 'deleted'), a.nextduedate, a.billingcycle, NULL
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid LEFT JOIN tblhosting h ON h.id = a.hostingid
+) x
+JOIN (
+  SELECT MAX(CASE WHEN setting = 'AutoTermination' THEN value END) AS enabled,
+         CAST(COALESCE(MAX(CASE WHEN setting = 'AutoTerminationDays' THEN value END), '0') AS SIGNED) AS days
+  FROM tblconfiguration
+  WHERE setting IN ('AutoTermination', 'AutoTerminationDays')
+) s ON s.enabled = 'on'
+WHERE x.status IN ('Active', 'Suspended') AND x.billingcycle NOT IN ('Free Account', 'Free', 'One Time')
+  AND x.nextduedate > '1000-01-01' AND DATEDIFF(CURDATE(), x.nextduedate) > s.days + 1
+ORDER BY x.nextduedate, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'not-terminated/3-suspended-and-termination-is-off.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.server AS server_id, h.nextduedate,
+       DATEDIFF(CURDATE(), h.nextduedate) AS days_overdue, h.suspendreason
+FROM tblhosting h
+WHERE h.domainstatus = 'Suspended' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND h.nextduedate > '1000-01-01' AND DATEDIFF(CURDATE(), h.nextduedate) > 60
+  AND NOT EXISTS (SELECT 1 FROM tblconfiguration c WHERE c.setting = 'AutoTermination' AND c.value = 'on')
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'not-terminated/4-closed-after-a-failed-termination.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.nextduedate, f.failures, l.date AS last_failure,
+       SUBSTRING(l.description, LOCATE(' - Error: ', l.description) + 10) AS last_error
+FROM (
+  SELECT CASE WHEN description LIKE '%Service ID: %' THEN 'service' ELSE 'addon' END AS kind,
+         CAST(SUBSTRING_INDEX(SUBSTRING(description, LOCATE(' ID: ', description) + 5), ' ', 1) AS UNSIGNED) AS item_id,
+         SUM(description LIKE 'Module Terminate Failed%') AS failures,
+         MAX(CASE WHEN description LIKE 'Module Terminate Failed%' THEN id END) AS last_failed_log,
+         MAX(id) AS last_log
+  FROM tblactivitylog
+  WHERE description LIKE 'Module Terminate Failed - Service ID: %' OR description LIKE 'Module Terminate Failed - Addon ID: %'
+     OR description LIKE 'Module Terminate Successful - Service ID: %' OR description LIKE 'Module Terminate Successful - Addon ID: %'
+  GROUP BY kind, item_id
+) f
+JOIN (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, nextduedate FROM tblhosting
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status, a.nextduedate
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = f.kind AND x.item_id = f.item_id
+JOIN tblactivitylog l ON l.id = f.last_failed_log
+WHERE f.last_log = f.last_failed_log
+  AND x.status IN ('Cancelled', 'Terminated')
+ORDER BY l.date DESC, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'not-terminated/5-fixed-term-is-over.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, p.name AS product, h.domainstatus AS status, h.regdate,
+       p.autoterminatedays AS term_days, DATEDIFF(CURDATE(), h.regdate) - p.autoterminatedays AS days_past_term
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+WHERE p.autoterminatedays > 0 AND h.domainstatus IN ('Active', 'Suspended') AND h.regdate > '1000-01-01'
+  AND DATEDIFF(CURDATE(), h.regdate) > p.autoterminatedays + 1
+ORDER BY h.regdate, h.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'old-price-clients/1-services-under-todays-price.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
        h.amount AS billed_at, CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',
