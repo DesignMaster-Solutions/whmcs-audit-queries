@@ -1,0 +1,4 @@
+invoice_id	client_id	status	duedate	fee_added_on	days_after_due	paid_on	late_fee
+104	1	Paid	2025-01-10	NULL	NULL	2025-01-10	10.00
+102	1	Unpaid	2025-01-20	2025-01-15	-5	NULL	10.00
+101	1	Cancelled	2025-01-10	2025-01-10	0	NULL	10.00

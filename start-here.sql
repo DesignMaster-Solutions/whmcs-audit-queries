@@ -854,6 +854,110 @@ LEFT JOIN tblconfiguration pn ON pn.setting = 'SequentialInvoiceNumberValue'
 WHERE c.setting = 'TaxCustomInvoiceNumbering' AND c.value NOT IN ('', '0')
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'late-fees/1-fee-on-or-before-the-due-date.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, f.fee_added_on,
+       DATEDIFF(f.fee_added_on, i.duedate) AS days_after_due,
+       CASE WHEN i.datepaid > '1971-01-01' THEN DATE(i.datepaid) END AS paid_on, f.fee AS late_fee
+FROM tblinvoices i
+JOIN (
+  SELECT invoiceid, DATE(date) AS fee_added_on, amountout AS fee FROM tblaccounts
+  WHERE gateway = '' AND amountout > 0 AND description LIKE '%Debit Note for Late Fees%'
+  UNION ALL
+  SELECT invoiceid, NULL, amount FROM tblinvoiceitems WHERE type = 'LateFee' AND amount > 0
+) f ON f.invoiceid = i.id
+WHERE f.fee_added_on <= i.duedate
+   OR (f.fee_added_on IS NULL AND i.status = 'Paid' AND i.datepaid > '1971-01-01' AND DATE(i.datepaid) <= i.duedate)
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'late-fees/2-open-only-because-of-the-fee.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total, f.fee AS late_fee,
+       i.total - i.credit - m.net AS still_owed
+FROM tblinvoices i
+JOIN (
+  SELECT x.invoiceid, COUNT(*) AS fees, SUM(x.amount) AS fee
+  FROM (
+    SELECT invoiceid, amountout AS amount FROM tblaccounts
+    WHERE gateway = '' AND amountout > 0 AND description LIKE '%Debit Note for Late Fees%'
+    UNION ALL
+    SELECT invoiceid, amount FROM tblinvoiceitems WHERE type = 'LateFee' AND amount > 0
+  ) x
+  GROUP BY x.invoiceid
+) f ON f.invoiceid = i.id
+JOIN (
+  SELECT invoiceid, SUM(amountin - amountout) AS net
+  FROM tblaccounts
+  GROUP BY invoiceid
+) m ON m.invoiceid = i.id
+WHERE i.status IN ('Unpaid', 'Overdue', 'Payment Pending', 'Collections')
+  AND i.total - i.credit - m.net > 0.01
+  AND i.total - i.credit - m.net <= f.fee + 0.01
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'late-fees/3-paid-but-fee-not-collected.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, CASE WHEN i.datepaid > '1971-01-01' THEN i.datepaid END AS marked_paid_on, i.paymentmethod, i.total, f.fee AS late_fee,
+       i.total - i.credit - m.net AS still_owed
+FROM tblinvoices i
+JOIN (
+  SELECT x.invoiceid, COUNT(*) AS fees, SUM(x.amount) AS fee
+  FROM (
+    SELECT invoiceid, amountout AS amount FROM tblaccounts
+    WHERE gateway = '' AND amountout > 0 AND description LIKE '%Debit Note for Late Fees%'
+    UNION ALL
+    SELECT invoiceid, amount FROM tblinvoiceitems WHERE type = 'LateFee' AND amount > 0
+  ) x
+  GROUP BY x.invoiceid
+) f ON f.invoiceid = i.id
+JOIN (
+  SELECT invoiceid, SUM(amountin - amountout) AS net,
+         SUM(CASE WHEN gateway <> '' THEN amountout ELSE 0 END) AS refunded
+  FROM tblaccounts
+  GROUP BY invoiceid
+) m ON m.invoiceid = i.id
+WHERE i.status = 'Paid' AND m.refunded = 0
+  AND i.total - i.credit - m.net > 0.01
+  AND i.total - i.credit - m.net <= f.fee + 0.01
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'late-fees/4-more-than-one-fee.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total, f.fees, f.fee AS fees_total
+FROM tblinvoices i
+JOIN (
+  SELECT x.invoiceid, COUNT(*) AS fees, SUM(x.amount) AS fee
+  FROM (
+    SELECT invoiceid, amountout AS amount FROM tblaccounts
+    WHERE gateway = '' AND amountout > 0 AND description LIKE '%Debit Note for Late Fees%'
+    UNION ALL
+    SELECT invoiceid, amount FROM tblinvoiceitems WHERE type = 'LateFee' AND amount > 0
+  ) x
+  GROUP BY x.invoiceid
+) f ON f.invoiceid = i.id
+WHERE f.fees > 1
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'late-fees/5-late-with-no-fee.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate,
+       DATEDIFF(CASE WHEN i.status = 'Paid' THEN i.datepaid ELSE CURDATE() END, i.duedate) AS days_late,
+       s.fee_days AS add_late_fee_days, i.total
+FROM tblinvoices i
+JOIN tblclients c ON c.id = i.userid AND c.latefeeoveride = 0
+JOIN (
+  SELECT CAST(COALESCE(MAX(CASE WHEN setting = 'AddLateFeeDays' THEN value END), '0') AS SIGNED) AS fee_days,
+         CAST(COALESCE(MAX(CASE WHEN setting = 'InvoiceLateFeeAmount' THEN value END), '0') AS DECIMAL(10,2)) AS fee_amount
+  FROM tblconfiguration
+  WHERE setting IN ('AddLateFeeDays', 'InvoiceLateFeeAmount')
+) s ON s.fee_amount > 0
+WHERE i.status IN ('Unpaid', 'Overdue', 'Paid') AND i.total > 0
+  AND i.duedate >= CURDATE() - INTERVAL 12 MONTH
+  AND DATEDIFF(CASE WHEN i.status = 'Paid' THEN i.datepaid ELSE CURDATE() END, i.duedate) > s.fee_days + 1
+  AND NOT EXISTS (SELECT 1 FROM tblinvoiceitems l WHERE l.invoiceid = i.id AND l.type IN ('LateFee', 'AddFunds', 'Invoice'))
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.gateway = '' AND a.description LIKE '%Debit Note for Late Fees%')
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'old-price-clients/1-services-under-todays-price.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
        h.amount AS billed_at, CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',

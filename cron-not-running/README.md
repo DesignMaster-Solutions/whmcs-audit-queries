@@ -38,6 +38,7 @@ All five return nothing on our two live installs (WHMCS 9.1.2), where the cron r
 ## Related
 
 - The daily run started twice on the same day: [duplicate-invoices](../duplicate-invoices/)
+- Late invoices that never got a late fee: [late-fees](../late-fees/)
 - Services the cron could not suspend: [paid-but-suspended](../paid-but-suspended/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Our addons do not check the cron itself. After an outage, [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) (free) counts what the missed days left behind, such as active services with no invoice, and [Brasa Billing Audit](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) lists each one.
