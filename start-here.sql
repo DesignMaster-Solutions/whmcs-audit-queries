@@ -772,6 +772,88 @@ HAVING renewing_at_zero > 0
 ORDER BY p.code
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-numbers/1-same-number-on-two-invoices.sql' AS query_file FROM (
+SELECT i.invoicenum, COUNT(*) AS invoices, COUNT(DISTINCT i.userid) AS clients,
+       GROUP_CONCAT(CONCAT(i.id, ' ', i.status) ORDER BY i.id SEPARATOR ', ') AS invoice_ids
+FROM tblinvoices i
+WHERE i.invoicenum <> '' AND i.status <> 'Draft'
+GROUP BY i.invoicenum
+HAVING COUNT(*) > 1
+ORDER BY MAX(i.id) DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-numbers/2-numbers-missing-from-the-sequence.sql' AS query_file FROM (
+SELECT s.series, s.n AS number_before, s.next_n AS number_after, s.next_n - s.n - 1 AS missing,
+       s.id AS invoice_before, s.next_id AS invoice_after
+FROM (
+  SELECT p.series, p.n, p.id,
+         LEAD(p.n) OVER (PARTITION BY p.series ORDER BY p.n, p.id) AS next_n,
+         LEAD(p.id) OVER (PARTITION BY p.series ORDER BY p.n, p.id) AS next_id
+  FROM (
+    SELECT i.id, REGEXP_REPLACE(i.invoicenum, '[0-9]+$', '') AS series,
+           CAST(REGEXP_SUBSTR(i.invoicenum, '[0-9]+$') AS SIGNED) AS n
+    FROM tblinvoices i
+    WHERE i.invoicenum REGEXP '[0-9]$'
+  ) p
+) s
+WHERE s.next_n > s.n + 1
+ORDER BY s.series, s.n
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-numbers/3-paid-with-no-number.sql' AS query_file FROM (
+SELECT i.id, i.userid, i.date, i.datepaid, i.total
+FROM tblinvoices i
+JOIN (SELECT MIN(datepaid) AS first_paid FROM tblinvoices WHERE status = 'Paid' AND invoicenum <> '') f
+WHERE i.status = 'Paid' AND i.invoicenum = '' AND i.total > 0
+  AND i.datepaid > f.first_paid
+  AND EXISTS (SELECT 1 FROM tblconfiguration c
+              WHERE c.setting = 'SequentialInvoiceNumbering' AND c.value NOT IN ('', '0'))
+ORDER BY i.datepaid DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-numbers/4-next-number-already-used.sql' AS query_file FROM (
+SELECT c.counter, c.next_number, COUNT(*) AS numbers_ahead_already_used,
+       MIN(CAST(SUBSTRING(c.num, c.head + 1, CHAR_LENGTH(c.num) - c.head - c.tail) AS SIGNED)) AS first_repeat,
+       MAX(CAST(SUBSTRING(c.num, c.head + 1, CHAR_LENGTH(c.num) - c.head - c.tail) AS SIGNED)) AS highest_used
+FROM (
+  SELECT k.counter, k.next_number, i.invoicenum AS num,
+         CONVERT(SUBSTRING_INDEX(k.fmt, '{NUMBER}', 1) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS prefix,
+         CONVERT(SUBSTRING_INDEX(k.fmt, '{NUMBER}', -1) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS suffix,
+         CHAR_LENGTH(SUBSTRING_INDEX(k.fmt, '{NUMBER}', 1)) AS head,
+         CHAR_LENGTH(SUBSTRING_INDEX(k.fmt, '{NUMBER}', -1)) AS tail
+  FROM (
+    SELECT s.counter, CAST(n.value AS SIGNED) AS next_number,
+           REPLACE(REPLACE(REPLACE(f.value, '{YEAR}', DATE_FORMAT(CURDATE(), '%Y')),
+                   '{MONTH}', DATE_FORMAT(CURDATE(), '%m')), '{DAY}', DATE_FORMAT(CURDATE(), '%d')) AS fmt
+    FROM (SELECT 'custom' AS counter, 'TaxCustomInvoiceNumbering' AS on_off,
+                 'TaxCustomInvoiceNumberFormat' AS format_key, 'TaxNextCustomInvoiceNumber' AS next_key
+          UNION ALL
+          SELECT 'paid', 'SequentialInvoiceNumbering', 'SequentialInvoiceNumberFormat', 'SequentialInvoiceNumberValue') s
+    JOIN tblconfiguration o ON o.setting = s.on_off AND o.value NOT IN ('', '0')
+    JOIN tblconfiguration f ON f.setting = s.format_key AND f.value LIKE '%{NUMBER}%'
+    JOIN tblconfiguration n ON n.setting = s.next_key AND n.value REGEXP '^[0-9]+$'
+  ) k
+  JOIN tblinvoices i ON i.invoicenum <> ''
+) c
+WHERE LEFT(CONVERT(c.num USING utf8mb4), c.head) COLLATE utf8mb4_unicode_ci = c.prefix
+  AND RIGHT(CONVERT(c.num USING utf8mb4), c.tail) COLLATE utf8mb4_unicode_ci = c.suffix
+  AND SUBSTRING(c.num, c.head + 1, CHAR_LENGTH(c.num) - c.head - c.tail) REGEXP '^[0-9]+$'
+  AND CAST(SUBSTRING(c.num, c.head + 1, CHAR_LENGTH(c.num) - c.head - c.tail) AS SIGNED) >= c.next_number
+GROUP BY c.counter, c.next_number
+ORDER BY c.counter
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-numbers/5-two-counters-one-format.sql' AS query_file FROM (
+SELECT cf.value AS custom_format, cn.value AS custom_next, pf.value AS paid_format, pn.value AS paid_next
+FROM tblconfiguration c
+JOIN tblconfiguration p ON p.setting = 'SequentialInvoiceNumbering' AND p.value NOT IN ('', '0')
+JOIN tblconfiguration cf ON cf.setting = 'TaxCustomInvoiceNumberFormat'
+JOIN tblconfiguration pf ON pf.setting = 'SequentialInvoiceNumberFormat' AND pf.value = cf.value
+LEFT JOIN tblconfiguration cn ON cn.setting = 'TaxNextCustomInvoiceNumber'
+LEFT JOIN tblconfiguration pn ON pn.setting = 'SequentialInvoiceNumberValue'
+WHERE c.setting = 'TaxCustomInvoiceNumbering' AND c.value NOT IN ('', '0')
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'old-price-clients/1-services-under-todays-price.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
        h.amount AS billed_at, CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',

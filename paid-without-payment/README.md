@@ -42,6 +42,7 @@ Query 2 finds the notes by the text WHMCS writes on them, "Applied Credit Note",
 
 ## Related
 
+- Paid invoices with no number, or a number used twice: [invoice-numbers](../invoice-numbers/)
 - The same payment booked twice: [duplicate-payments](../duplicate-payments/)
 - Open invoices the client's own credit already pays: [account-credit](../account-credit/)
 - Paid, and the service never left Pending: [paid-but-pending](../paid-but-pending/)

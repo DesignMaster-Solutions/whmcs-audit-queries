@@ -1,0 +1,2 @@
+custom_format	custom_next	paid_format	paid_next
+F{YEAR}{MONTH}{DAY}-{NUMBER}/A	7	F{YEAR}{MONTH}{DAY}-{NUMBER}/A	12
