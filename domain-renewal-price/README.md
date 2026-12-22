@@ -29,5 +29,6 @@ Queries 1 to 4 return nothing on both of our live WHMCS. Query 5 returns 118 act
 
 ## Full guide and the addon
 
+- Renewals paid and never done at the registrar: [domain-not-renewed](../domain-not-renewed/)
 - Step-by-step guide: [Find the WHMCS domains still renewing at an old price](https://www.designmastersolutions.com/whmcs-addons/whmcs-domain-renewal-price/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Queries 1 to 4 inside the WHMCS admin, for every extension and currency, with products, promo codes and tax: [Brasa Pricing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9275-brasa-pricing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace). Query 5 is not in the addon; it never changes a price.

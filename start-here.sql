@@ -273,6 +273,44 @@ WHERE reg.id IS NULL OR ren.id IS NULL
 ORDER BY cur.code, t.extension
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'domain-not-renewed/1-renewal-paid-expiry-did-not-move.sql' AS query_file FROM (
+SELECT d.id, d.userid, d.domain, d.status, d.registrar, d.expirydate,
+       COUNT(*) AS renewals_paid, MIN(i.id) AS first_invoice, MIN(i.datepaid) AS paid_on
+FROM tbldomains d
+JOIN tblinvoiceitems ii ON ii.type = 'Domain' AND ii.relid = d.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status = 'Paid' AND ii.amount > 0
+  AND i.datepaid < CURDATE() - INTERVAL 1 DAY
+  AND d.status IN ('Active', 'Grace', 'Redemption', 'Expired')
+  AND d.expirydate > '1000-01-01'
+  AND d.expirydate < ii.duedate + INTERVAL 300 DAY
+GROUP BY d.id, d.userid, d.domain, d.status, d.registrar, d.expirydate
+ORDER BY d.expirydate, d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'domain-not-renewed/2-renewal-failed-at-the-registrar.sql' AS query_file FROM (
+SELECT d.id, d.userid, d.domain, d.status, d.registrar, d.expirydate,
+       l.date AS last_failure, l.description AS last_error
+FROM tbldomains d
+JOIN tblactivitylog l ON l.id = (
+  SELECT MAX(x.id) FROM tblactivitylog x
+  WHERE x.date >= CURDATE() - INTERVAL 60 DAY
+    AND x.description LIKE CONCAT('Domain Renewal Failed - Domain ID: ', d.id, ' -%'))
+WHERE d.status IN ('Active', 'Grace', 'Redemption', 'Expired')
+  AND d.expirydate > '1000-01-01'
+  AND d.expirydate < l.date + INTERVAL 300 DAY
+ORDER BY d.expirydate, d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'domain-not-renewed/3-expires-before-the-next-invoice.sql' AS query_file FROM (
+SELECT id, userid, domain, status, registrar, expirydate, nextduedate, recurringamount
+FROM tbldomains
+WHERE status IN ('Active', 'Grace', 'Redemption')
+  AND donotrenew = 0
+  AND nextduedate > expirydate + INTERVAL 60 DAY
+ORDER BY expirydate, id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'domain-renewal-price/1-registration-or-renewal-at-zero.sql' AS query_file FROM (
 SELECT t.extension, c.code AS currency, r.msetupfee AS register_1y, n.msetupfee AS renew_1y
 FROM tbldomainpricing t

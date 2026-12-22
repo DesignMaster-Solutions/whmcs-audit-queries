@@ -33,5 +33,6 @@ On our US install 13 active domains renew at 0.00. Eleven belong to a plan that 
 ## Full guide and the addon
 
 - Step-by-step guide: [Find the free domains WHMCS renews for nothing](https://www.designmastersolutions.com/whmcs-addons/whmcs-free-domain-renewals/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
+- Domains renewed for money, paid and never done at the registrar: [domain-not-renewed](../domain-not-renewed/)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
 - Query 1 as a check inside the WHMCS admin, with a link to each domain and an e-mail when a new one appears: [Brasa Billing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
