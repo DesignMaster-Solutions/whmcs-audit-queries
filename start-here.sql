@@ -870,6 +870,75 @@ GROUP BY h.id, h.userid, h.domain, h.nextduedate
 ORDER BY h.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/1-paid-with-no-money.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.date AS invoice_date,
+       CASE WHEN i.datepaid > '1971-01-01' THEN i.datepaid END AS marked_paid_on, i.paymentmethod, i.total
+FROM tblinvoices i
+WHERE i.status = 'Paid' AND i.total > 0
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.amountin > 0)
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/2-closed-by-a-credit-note.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id,
+       CASE WHEN i.datepaid > '1971-01-01' THEN i.datepaid END AS marked_paid_on, i.total,
+       SUM(CASE WHEN a.gateway = '' AND a.description LIKE 'Applied Credit Note%' AND a.description NOT LIKE '%funded by Client Credit%' THEN 0 ELSE a.amountin END) AS received,
+       SUM(CASE WHEN a.gateway = '' AND a.description LIKE 'Applied Credit Note%' AND a.description NOT LIKE '%funded by Client Credit%' THEN a.amountin ELSE 0 END) AS credit_note
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id
+WHERE i.status = 'Paid'
+GROUP BY i.id, i.userid, i.datepaid, i.total
+HAVING credit_note > 0 AND received < i.total - 0.01 AND SUM(CASE WHEN a.gateway <> '' THEN a.amountout ELSE 0 END) = 0
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/3-paid-for-less-than-the-total.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id,
+       CASE WHEN i.datepaid > '1971-01-01' THEN i.datepaid END AS marked_paid_on,
+       i.total, SUM(a.amountin) AS received, i.total - SUM(a.amountin) AS missing
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id
+WHERE i.status = 'Paid'
+GROUP BY i.id, i.userid, i.datepaid, i.total
+HAVING received > 0 AND missing > 0.01 AND SUM(CASE WHEN a.gateway <> '' THEN a.amountout ELSE 0 END) = 0
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/4-paid-but-all-refunded.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.total,
+       SUM(a.amountin) AS received, SUM(a.amountout) AS given_back,
+       MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+WHERE i.status = 'Paid' AND i.total > 0
+GROUP BY i.id, i.userid, i.total
+HAVING given_back > 0 AND received - given_back <= 0.01
+ORDER BY last_refund DESC, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/5-cancelled-with-money-on-it.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.total,
+       SUM(a.amountin - a.amountout) AS still_held, MAX(a.date) AS last_movement
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+WHERE i.status = 'Cancelled'
+GROUP BY i.id, i.userid, i.total
+HAVING still_held > 0.01
+ORDER BY last_movement DESC, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-without-payment/6-open-but-already-paid.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total,
+       SUM(CASE WHEN a.gateway NOT IN ('', 'credit') THEN a.amountin - a.amountout ELSE 0 END) AS received,
+       SUM(CASE WHEN a.gateway = '' AND a.description NOT LIKE '%Overpayment%' THEN a.amountout ELSE 0 END) AS billed_later
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id
+WHERE i.status IN ('Unpaid', 'Overdue', 'Payment Pending', 'Collections') AND i.total > 0
+GROUP BY i.id, i.userid, i.status, i.duedate, i.total
+HAVING received >= i.total + billed_later - 0.01
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'tax-not-charged/2-rules-that-never-add-anything.sql' AS query_file FROM (
 SELECT id, level, name, country, state, taxrate
 FROM tbltax

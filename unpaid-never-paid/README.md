@@ -16,6 +16,7 @@ The same invoice can show up in more than one query.
 - Run on a copy of the database or with a read-only user.
 - Cancel only what you will not collect. Cancelling an invoice stops payment on it and does not touch the related services. On WHMCS 9.1 it also creates a credit note. Check with your accountant before writing off a real debt.
 - If `credit` or `paid` is above zero, decide what happens to that money before you cancel.
+- Already cancelled some that had a payment? Query 5 in [../paid-without-payment](../paid-without-payment/) lists them.
 - To let WHMCS do it from now on: Configuration > System Settings > Automation Settings, Billing Settings, turn on Enable Auto Cancellation and set Days Overdue. It still skips the part-paid ones, so run query 2 now and then.
 - The client left but the debt stands? Turn off Overdue Notices on the client's Profile tab.
 - For query 4, correct the due date on the invoice if the client still owes it.

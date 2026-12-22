@@ -14,6 +14,7 @@ A gateway that retries a webhook, a customer who pays the same invoice by card a
 - Check the gateway first: query 1 may be a single charge recorded twice (fix the WHMCS record) or two real charges (refund in the gateway, then record the refund in WHMCS).
 - For query 3, cancel the open duplicate invoice in WHMCS; do not delete invoice items by hand.
 - Overpayments that WHMCS already turned into client credit show up in query 2 only when they were not labelled "Overpayment".
+- An invoice marked Paid with no payment on it at all is the opposite problem: see [../paid-without-payment](../paid-without-payment/).
 
 ## Test
 

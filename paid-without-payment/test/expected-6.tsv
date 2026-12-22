@@ -1,0 +1,5 @@
+invoice_id	client_id	status	duedate	total	received	billed_later
+602	6	Collections	2026-06-10	40.00	39.99	0.00
+601	6	Unpaid	2026-06-20	40.00	40.00	0.00
+603	6	Payment Pending	2026-06-20	40.00	45.00	0.00
+609	6	Overdue	2026-06-25	40.00	40.00	0.00

@@ -1,0 +1,3 @@
+invoice_id	client_id	marked_paid_on	total	received	credit_note
+202	2	NULL	100.00	40.00	60.00
+201	2	2026-02-12 09:00:00	100.00	0.00	100.00
