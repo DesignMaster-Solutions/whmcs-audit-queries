@@ -25,6 +25,8 @@ On our Brazilian install query 1 returns nothing, because the profiles had been 
 
 A row in query 3 can also be a person who changed job or provider. Open both accounts, and read [../duplicate-clients](../duplicate-clients/) before you merge them: a merge cannot be undone.
 
+A client who never got the card expiry notice may also have no card left to charge: [../card-not-charged](../card-not-charged/) lists them.
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: each kind of typo, plus the ones that must not match: a real .com.br provider, an international domain, two companies that both use `info@`, accounts with no last name, a healthy contact) and compares each query with `test/expected-N.tsv`.

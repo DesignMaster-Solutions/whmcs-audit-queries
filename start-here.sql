@@ -154,6 +154,97 @@ WHERE a.status = 'Active' AND h.domainstatus IN ('Cancelled', 'Terminated', 'Fra
 ORDER BY a.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'card-not-charged/1-no-card-to-charge.sql' AS query_file FROM (
+SELECT x.userid, x.paymentmethod, COUNT(*) AS items, MIN(x.nextduedate) AS first_due, SUM(x.amount) AS renewal_total,
+       (SELECT MAX(r.deleted_at) FROM tblpaymethods r WHERE r.userid = x.userid) AS last_card_removed,
+       (SELECT COUNT(*) FROM tblpaymethods o WHERE o.userid = x.userid AND o.deleted_at IS NULL) AS cards_on_other_gateways
+FROM (
+  SELECT userid, paymentmethod, nextduedate, amount FROM tblhosting
+  WHERE domainstatus IN ('Active', 'Suspended') AND amount > 0 AND billingcycle NOT IN ('One Time', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurring FROM tblhostingaddons
+  WHERE status IN ('Active', 'Suspended') AND recurring > 0 AND billingcycle NOT IN ('One Time', 'Free', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurringamount FROM tbldomains
+  WHERE status = 'Active' AND recurringamount > 0 AND donotrenew = 0
+) AS x
+JOIN tblpaymentgateways g ON g.gateway = x.paymentmethod AND g.setting = 'type' AND g.value = 'CC'
+JOIN tblclients c ON c.id = x.userid AND c.disableautocc = 0
+WHERE NOT EXISTS (
+  SELECT 1 FROM tblpaymethods p
+  WHERE p.userid = x.userid AND p.deleted_at IS NULL
+    AND COALESCE(p.gateway_name, '') IN ('', x.paymentmethod))
+GROUP BY x.userid, x.paymentmethod
+ORDER BY first_due, x.userid
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'card-not-charged/2-card-expires-before-the-renewal.sql' AS query_file FROM (
+SELECT x.userid, x.paymentmethod, COUNT(*) AS items, MIN(x.nextduedate) AS first_due, SUM(x.amount) AS renewal_total,
+       (SELECT DATE(MAX(e.expiry_date)) FROM tblpaymethods m JOIN tblcreditcards e ON e.pay_method_id = m.id
+        WHERE m.userid = x.userid AND m.deleted_at IS NULL
+          AND COALESCE(m.gateway_name, '') IN ('', x.paymentmethod)) AS last_card_expiry
+FROM (
+  SELECT userid, paymentmethod, nextduedate, amount FROM tblhosting
+  WHERE domainstatus IN ('Active', 'Suspended') AND amount > 0 AND billingcycle NOT IN ('One Time', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurring FROM tblhostingaddons
+  WHERE status IN ('Active', 'Suspended') AND recurring > 0 AND billingcycle NOT IN ('One Time', 'Free', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurringamount FROM tbldomains
+  WHERE status = 'Active' AND recurringamount > 0 AND donotrenew = 0
+) AS x
+JOIN tblpaymentgateways g ON g.gateway = x.paymentmethod AND g.setting = 'type' AND g.value = 'CC'
+JOIN tblclients c ON c.id = x.userid AND c.disableautocc = 0
+WHERE x.nextduedate <= CURDATE() + INTERVAL 60 DAY
+  AND EXISTS (
+    SELECT 1 FROM tblpaymethods p
+    WHERE p.userid = x.userid AND p.deleted_at IS NULL
+      AND COALESCE(p.gateway_name, '') IN ('', x.paymentmethod))
+  AND NOT EXISTS (
+    SELECT 1 FROM tblpaymethods p LEFT JOIN tblcreditcards k ON k.pay_method_id = p.id
+    WHERE p.userid = x.userid AND p.deleted_at IS NULL
+      AND COALESCE(p.gateway_name, '') IN ('', x.paymentmethod)
+      AND (k.expiry_date IS NULL OR k.expiry_date < '1971-01-01' OR k.expiry_date >= GREATEST(x.nextduedate, CURDATE())))
+GROUP BY x.userid, x.paymentmethod
+ORDER BY first_due, x.userid
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'card-not-charged/3-auto-charge-turned-off.sql' AS query_file FROM (
+SELECT x.userid, x.paymentmethod, COUNT(*) AS items, MIN(x.nextduedate) AS first_due, SUM(x.amount) AS renewal_total,
+       (SELECT COUNT(*) FROM tblpaymethods p
+        WHERE p.userid = x.userid AND p.deleted_at IS NULL
+          AND COALESCE(p.gateway_name, '') IN ('', x.paymentmethod)) AS saved_cards
+FROM (
+  SELECT userid, paymentmethod, nextduedate, amount FROM tblhosting
+  WHERE domainstatus IN ('Active', 'Suspended') AND amount > 0 AND billingcycle NOT IN ('One Time', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurring FROM tblhostingaddons
+  WHERE status IN ('Active', 'Suspended') AND recurring > 0 AND billingcycle NOT IN ('One Time', 'Free', 'Free Account')
+  UNION ALL
+  SELECT userid, paymentmethod, nextduedate, recurringamount FROM tbldomains
+  WHERE status = 'Active' AND recurringamount > 0 AND donotrenew = 0
+) AS x
+JOIN tblpaymentgateways g ON g.gateway = x.paymentmethod AND g.setting = 'type' AND g.value = 'CC'
+JOIN tblclients c ON c.id = x.userid AND c.disableautocc = 1
+GROUP BY x.userid, x.paymentmethod
+ORDER BY first_due, x.userid
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'card-not-charged/4-overdue-with-a-card-on-file.sql' AS query_file FROM (
+SELECT i.id AS invoice, i.userid, i.paymentmethod, i.duedate, i.total,
+       CASE WHEN i.last_capture_attempt > '1971-01-01' THEN i.last_capture_attempt END AS last_attempt
+FROM tblinvoices i
+JOIN tblpaymentgateways g ON g.gateway = i.paymentmethod AND g.setting = 'type' AND g.value = 'CC'
+JOIN tblclients c ON c.id = i.userid AND c.disableautocc = 0
+WHERE i.status = 'Unpaid' AND i.total > 0 AND i.duedate < CURDATE()
+  AND EXISTS (
+    SELECT 1 FROM tblpaymethods p LEFT JOIN tblcreditcards k ON k.pay_method_id = p.id
+    WHERE p.userid = i.userid AND p.deleted_at IS NULL
+      AND COALESCE(p.gateway_name, '') IN ('', i.paymentmethod)
+      AND (k.expiry_date IS NULL OR k.expiry_date < '1971-01-01' OR k.expiry_date >= CURDATE()))
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'client-email-typos/1-mistyped-provider.sql' AS query_file FROM (
 SELECT c.id, c.email, c.status,
        (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services,
