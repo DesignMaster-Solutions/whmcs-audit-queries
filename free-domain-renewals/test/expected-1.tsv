@@ -1,0 +1,7 @@
+domain_id	client_id	domain	nextduedate	years	price_today	active_services
+3	1	monthly.com	2027-01-03	2	28.00	1
+4	1	cancelled.com	2027-01-04	1	15.00	0
+5	2	once.com	2027-01-05	1	60.00	1
+6	1	basic.com	2027-01-06	1	15.00	1
+7	1	other.com	2027-01-07	1	15.00	0
+8	1	tld.net	2027-01-08	1	NULL	1

@@ -18,7 +18,7 @@ for dir in */; do
     else exp=$(cat "$dir/test/expected-$n.tsv"); fi
     if diff -u <(printf '%s\n' "$exp") <($MYSQL -B "$db" < "$q"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
     # start-here.sql must report as many rows as the query itself returns (header line excluded).
-    case $q in fake-signups/4-*|tax-not-charged/1-*) continue ;; esac
+    case $q in fake-signups/4-*|tax-not-charged/1-*|free-domain-renewals/[23]-*) continue ;; esac
     rows=$(($(printf '%s\n' "$exp" | wc -l) - 1))
     if ! grep -qxF "$rows"$'\t'"$q" <<< "$counts"; then echo "FAIL start-here.sql: $q should count $rows"; fail=1; fi
   done

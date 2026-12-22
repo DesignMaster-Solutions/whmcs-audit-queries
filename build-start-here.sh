@@ -11,7 +11,7 @@ echo "SELECT rows_found, query_file FROM ("
 sep=""
 for q in "$@"; do
   case $q in
-    fake-signups/4-*|tax-not-charged/1-*) continue ;; # one needs client IDs pasted in, the other shows a setting: their row count means nothing
+    fake-signups/4-*|tax-not-charged/1-*|free-domain-renewals/[23]-*) continue ;; # needs client IDs pasted in, or lists settings and healthy rows too: their row count means nothing
   esac
   [ -z "$sep" ] || echo "$sep"
   echo "SELECT COUNT(*) AS rows_found, '$q' AS query_file FROM ("

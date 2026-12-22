@@ -1,0 +1,11 @@
+domain_id	domain	service_id	service_status	billingcycle	product	freedomain	freedomainpaymentterms	freedomaintlds
+1	covered.com	1	Active	Annually	Business	on	semiannually,annually	.com, .co.uk
+2	half.co.uk	2	Active	Semi-Annually	Business	on	semiannually,annually	.com, .co.uk
+3	monthly.com	3	Active	Monthly	Business	on	semiannually,annually	.com, .co.uk
+4	cancelled.com	4	Cancelled	Annually	Business	on	semiannually,annually	.com, .co.uk
+5	once.com	5	Active	Annually	Starter	once	annually	.com
+6	basic.com	6	Active	Annually	Basic			
+7	other.com	NULL	NULL	NULL	NULL	NULL	NULL	NULL
+8	tld.net	8	Active	Annually	Business	on	semiannually,annually	.com, .co.uk
+9	gift.free	NULL	NULL	NULL	NULL	NULL	NULL	NULL
+12	promo.com	NULL	NULL	NULL	NULL	NULL	NULL	NULL
