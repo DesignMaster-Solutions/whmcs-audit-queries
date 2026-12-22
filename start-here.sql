@@ -638,6 +638,67 @@ WHERE a.status = 'Active' AND COALESCE(g.discountpercent, 0) = 0
 ORDER BY ad.name, a.recurring, a.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-but-pending/1-service-paid-still-pending.sql' AS query_file FROM (
+SELECT h.id, h.userid, h.domain, p.name AS product, p.autosetup AS setup_rule,
+       h.orderid AS order_id, o.status AS order_status, MIN(i.id) AS invoice_id, MIN(i.datepaid) AS paid_on
+FROM tblhosting h
+JOIN tblinvoiceitems ii ON ii.type = 'Hosting' AND ii.relid = h.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblorders o ON o.id = h.orderid
+WHERE h.domainstatus = 'Pending' AND i.status = 'Paid' AND ii.amount > 0
+  AND i.datepaid < CURDATE() - INTERVAL 1 DAY
+GROUP BY h.id, h.userid, h.domain, p.name, p.autosetup, h.orderid, o.status
+ORDER BY paid_on, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-but-pending/2-addon-paid-still-pending.sql' AS query_file FROM (
+SELECT a.id, a.userid, COALESCE(NULLIF(a.name, ''), ad.name) AS addon, ad.autoactivate AS setup_rule,
+       a.hostingid AS service_id, h.domainstatus AS service_status, MIN(i.id) AS invoice_id, MIN(i.datepaid) AS paid_on
+FROM tblhostingaddons a
+JOIN tblinvoiceitems ii ON ii.type = 'Addon' AND ii.relid = a.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+LEFT JOIN tbladdons ad ON ad.id = a.addonid
+LEFT JOIN tblhosting h ON h.id = a.hostingid
+WHERE a.status = 'Pending' AND i.status = 'Paid' AND ii.amount > 0
+  AND i.datepaid < CURDATE() - INTERVAL 1 DAY
+GROUP BY a.id, a.userid, a.name, ad.name, ad.autoactivate, a.hostingid, h.domainstatus
+ORDER BY paid_on, a.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-but-pending/3-domain-paid-still-pending.sql' AS query_file FROM (
+SELECT d.id, d.userid, d.domain, d.type, d.status, d.registrar,
+       MIN(i.id) AS invoice_id, MIN(i.datepaid) AS paid_on
+FROM tbldomains d
+JOIN tblinvoiceitems ii ON ii.type IN ('DomainRegister', 'DomainTransfer') AND ii.relid = d.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status = 'Paid' AND ii.amount > 0
+  AND ((d.status IN ('Pending', 'Pending Registration') AND i.datepaid < CURDATE() - INTERVAL 1 DAY)
+    OR (d.status = 'Pending Transfer' AND i.datepaid < CURDATE() - INTERVAL 7 DAY))
+GROUP BY d.id, d.userid, d.domain, d.type, d.status, d.registrar
+ORDER BY paid_on, d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paid-but-pending/4-setup-failed-still-pending.sql' AS query_file FROM (
+SELECT 'service' AS kind, h.id, h.userid, h.domain, l.date AS last_failure, l.description AS last_error
+FROM tblhosting h
+JOIN tblactivitylog l ON l.id = (
+  SELECT MAX(x.id) FROM tblactivitylog x
+  WHERE x.date >= CURDATE() - INTERVAL 60 DAY
+    AND (x.description = CONCAT('Module Create Failed - Service ID: ', h.id)
+      OR x.description LIKE CONCAT('Module Create Failed - Service ID: ', h.id, ' -%')))
+WHERE h.domainstatus = 'Pending'
+UNION ALL
+SELECT 'domain', d.id, d.userid, d.domain, l.date, l.description
+FROM tbldomains d
+JOIN tblactivitylog l ON l.id = (
+  SELECT MAX(x.id) FROM tblactivitylog x
+  WHERE x.date >= CURDATE() - INTERVAL 60 DAY
+    AND x.description LIKE CONCAT('Domain Registration Failed - Domain ID: ', d.id, ' -%'))
+WHERE d.status IN ('Pending', 'Pending Registration')
+ORDER BY kind DESC, id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'paid-but-suspended/1-suspended-overdue-but-paid-ahead.sql' AS query_file FROM (
 SELECT id, userid, domain, nextduedate, suspendreason
 FROM tblhosting

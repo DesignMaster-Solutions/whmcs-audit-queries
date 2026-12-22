@@ -25,6 +25,7 @@ A service suspended by hand for another reason (abuse, for example), free accoun
 
 ## Full guide and the addon
 
+- Paid for a new order that never went live: [paid-but-pending](../paid-but-pending/)
 - Step-by-step guide: [Find the clients WHMCS suspended after they paid](https://www.designmastersolutions.com/whmcs-addons/find-paid-but-suspended/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
 - The four queries as checks inside the WHMCS admin, with a link to each service and an e-mail when a new one appears: [Brasa Billing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
