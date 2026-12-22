@@ -18,7 +18,7 @@ Grouping Gmail addresses without dots and `+tags` is the classic way to find dup
 
 - Run on a copy of the database or with a read-only user.
 - A row is a lead, not a verdict. A family or an office can share a phone or a tax ID, and two people can have the same name. Open both accounts first.
-- Keep the account with the active services and the payment history. Check open invoices and credit on both.
+- Keep the account with the active services and the payment history. Check open invoices, credit and logins on both: [../before-merging-clients](../before-merging-clients/) has the queries.
 - Merging (Summary tab > Merge Clients Accounts) cannot be undone. Take a database backup first.
 
 ## Test

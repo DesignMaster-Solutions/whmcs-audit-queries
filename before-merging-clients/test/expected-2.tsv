@@ -1,0 +1,4 @@
+plan	client_id	login	owner	last_login
+keep	101	ana.reed@gmail.com	1	2026-01-02 10:00:00
+keep	101	helper@agency.example	0	NULL
+remove	102	NULL	NULL	NULL

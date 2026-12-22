@@ -49,6 +49,63 @@ WHERE ABS(c.credit - COALESCE(s.logged, 0)) > 0.01
 ORDER BY ABS(c.credit - COALESCE(s.logged, 0)) DESC, c.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-merging-clients/3-different-currencies.sql' AS query_file FROM (
+SELECT k.matched_on, COUNT(*) AS accounts,
+       COUNT(DISTINCT LOWER(TRIM(c.firstname)), LOWER(TRIM(c.lastname))) AS names,
+       GROUP_CONCAT(CONCAT('#', c.id, ' ', cur.code) ORDER BY c.id SEPARATOR ' | ') AS clients
+FROM (
+  SELECT id, 'mailbox' AS matched_on,
+         CASE WHEN SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1) IN ('gmail.com', 'googlemail.com')
+              THEN CONCAT(REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '.', ''), '@gmail.com')
+              ELSE CONCAT(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '@',
+                          SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1)) END AS match_key
+  FROM tblclients
+  WHERE email LIKE '%@%'
+  UNION ALL
+  SELECT id, 'tax ID', REGEXP_REPLACE(UPPER(tax_id), '[^A-Z0-9]', '')
+  FROM tblclients
+  WHERE tax_id REGEXP '[1-9]'
+) k
+JOIN tblclients c ON c.id = k.id
+JOIN tblcurrencies cur ON cur.id = c.currency
+GROUP BY k.matched_on, k.match_key
+HAVING COUNT(DISTINCT c.currency) > 1
+ORDER BY MIN(c.id), k.matched_on
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-merging-clients/4-money-waiting.sql' AS query_file FROM (
+SELECT k.matched_on, COUNT(*) AS accounts,
+       COUNT(DISTINCT LOWER(TRIM(c.firstname)), LOWER(TRIM(c.lastname))) AS names,
+       GROUP_CONCAT(CONCAT('#', c.id, ' ', c.status, ' services:', c.services, ' domains:', c.domains,
+         ' credit:', c.credit, ' unpaid:', c.unpaid, ' cards:', c.cards) ORDER BY c.id SEPARATOR ' | ') AS clients
+FROM (
+  SELECT id, 'mailbox' AS matched_on,
+         CASE WHEN SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1) IN ('gmail.com', 'googlemail.com')
+              THEN CONCAT(REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '.', ''), '@gmail.com')
+              ELSE CONCAT(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '@',
+                          SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1)) END AS match_key
+  FROM tblclients
+  WHERE email LIKE '%@%'
+  UNION ALL
+  SELECT id, 'tax ID', REGEXP_REPLACE(UPPER(tax_id), '[^A-Z0-9]', '')
+  FROM tblclients
+  WHERE tax_id REGEXP '[1-9]'
+) k
+JOIN (
+  SELECT id, firstname, lastname, status, credit,
+         (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = tblclients.id
+            AND h.domainstatus IN ('Active', 'Suspended')) AS services,
+         (SELECT COUNT(*) FROM tbldomains d WHERE d.userid = tblclients.id
+            AND d.status NOT IN ('Expired', 'Transferred Away', 'Cancelled', 'Fraud')) AS domains,
+         (SELECT COUNT(*) FROM tblinvoices i WHERE i.userid = tblclients.id AND i.status = 'Unpaid') AS unpaid,
+         (SELECT COUNT(*) FROM tblpaymethods p WHERE p.userid = tblclients.id AND p.deleted_at IS NULL) AS cards
+  FROM tblclients
+) c ON c.id = k.id
+GROUP BY k.matched_on, k.match_key
+HAVING COUNT(*) > 1 AND SUM(c.credit > 0 OR c.unpaid > 0) > 0
+ORDER BY COUNT(DISTINCT LOWER(TRIM(c.firstname)), LOWER(TRIM(c.lastname))) = COUNT(*), MIN(c.id), k.matched_on
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'client-email-typos/1-mistyped-provider.sql' AS query_file FROM (
 SELECT c.id, c.email, c.status,
        (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services,
