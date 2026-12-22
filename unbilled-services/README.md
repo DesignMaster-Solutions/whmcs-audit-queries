@@ -15,6 +15,7 @@ Queries 1 to 3 leave out free and one-time items, items priced at zero, and doma
 
 - Run on a copy of the database or with a read-only user.
 - Query 1: open the item and look at its invoices. If the last one is Paid, the problem is a date that did not move: see [paid-but-suspended](../paid-but-suspended/). If it was cancelled or deleted, set the next due date one day earlier, save, then click Generate Due Invoices on the client Summary tab.
+- Query 1, if the service has a pending cancellation request: WHMCS does not invoice it at all. Moving the date changes nothing. See [cancellation-requests](../cancellation-requests/).
 - Queries 2 and 3: set the correct next due date on the service, add-on or domain and save. The cron bills it from there.
 - Query 4: there is no service page to open it from. Cancel it through the WHMCS API, `UpdateClientAddon` with the add-on `id` and status `Cancelled`.
 - Whether to bill the client for the months that were missed is a decision for you and the client, not for the query.

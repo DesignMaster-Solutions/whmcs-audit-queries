@@ -1,0 +1,1 @@
+SELECT 501 AS invoice_id, 5 AS service_id, 3 AS userid, 'done.example' AS domain, 'Cancelled' AS domainstatus, CURDATE() - INTERVAL 45 DAY AS requested, CURDATE() - INTERVAL 40 DAY AS period_starts, 10.00 AS amount;

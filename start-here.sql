@@ -106,6 +106,54 @@ HAVING COUNT(*) > 1 AND SUM(c.credit > 0 OR c.unpaid > 0) > 0
 ORDER BY COUNT(DISTINCT LOWER(TRIM(c.firstname)), LOWER(TRIM(c.lastname))) = COUNT(*), MIN(c.id), k.matched_on
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'cancellation-requests/1-still-running-after-the-end-date.sql' AS query_file FROM (
+SELECT h.id, h.userid, h.domain, h.domainstatus, r.type, DATE(r.date) AS requested,
+       CASE WHEN r.type = 'Immediate' THEN DATE(r.date) ELSE GREATEST(DATE(r.date), h.nextduedate) END AS should_have_ended,
+       h.billingcycle, h.amount
+FROM tblcancelrequests r
+JOIN (SELECT MAX(id) AS id FROM tblcancelrequests GROUP BY relid) latest ON latest.id = r.id
+JOIN tblhosting h ON h.id = r.relid
+WHERE h.domainstatus IN ('Active', 'Suspended')
+  AND r.date < CURDATE() - INTERVAL 1 DAY
+  AND (r.type = 'Immediate' OR (h.nextduedate > '1000-01-01' AND h.nextduedate < CURDATE() - INTERVAL 1 DAY))
+ORDER BY should_have_ended, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cancellation-requests/2-still-asked-to-pay.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, h.id AS service_id, h.userid, h.domain, h.domainstatus,
+       DATE(r.date) AS requested, ii.duedate AS period_starts, ii.amount
+FROM tblcancelrequests r
+JOIN (SELECT MAX(id) AS id FROM tblcancelrequests GROUP BY relid) latest ON latest.id = r.id
+JOIN tblhosting h ON h.id = r.relid
+JOIN tblinvoiceitems ii ON ii.type = 'Hosting' AND ii.relid = h.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status IN ('Unpaid', 'Payment Pending', 'Overdue') AND ii.duedate >= DATE(r.date)
+ORDER BY i.id, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cancellation-requests/3-paid-after-asking-to-cancel.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, h.id AS service_id, h.userid, h.domain, h.domainstatus,
+       DATE(r.date) AS requested, i.datepaid, ii.duedate AS period_starts, ii.amount
+FROM tblcancelrequests r
+JOIN (SELECT MAX(id) AS id FROM tblcancelrequests GROUP BY relid) latest ON latest.id = r.id
+JOIN tblhosting h ON h.id = r.relid
+JOIN tblinvoiceitems ii ON ii.type = 'Hosting' AND ii.relid = h.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status = 'Paid' AND i.datepaid > r.date AND ii.duedate >= DATE(r.date)
+ORDER BY i.datepaid, i.id, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cancellation-requests/4-addon-active-on-cancelled-service.sql' AS query_file FROM (
+SELECT a.id, a.userid, a.hostingid, h.domain, h.domainstatus AS service_status,
+       COALESCE(NULLIF(a.name, ''), ad.name) AS addon, a.nextduedate, a.billingcycle, a.recurring
+FROM tblhostingaddons a
+JOIN tblhosting h ON h.id = a.hostingid
+LEFT JOIN tbladdons ad ON ad.id = a.addonid
+WHERE a.status = 'Active' AND h.domainstatus IN ('Cancelled', 'Terminated', 'Fraud')
+  AND a.recurring > 0 AND a.billingcycle NOT IN ('Free Account', 'Free', 'One Time')
+ORDER BY a.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'client-email-typos/1-mistyped-provider.sql' AS query_file FROM (
 SELECT c.id, c.email, c.status,
        (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services,

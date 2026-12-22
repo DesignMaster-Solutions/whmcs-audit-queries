@@ -1,0 +1,1 @@
+SELECT 504 AS invoice_id, 8 AS service_id, 4 AS userid, 'changedmind.example' AS domain, 'Active' AS domainstatus, CURDATE() - INTERVAL 8 DAY AS requested, TIMESTAMP(CURDATE() - INTERVAL 5 DAY, '10:00:00') AS datepaid, CURDATE() - INTERVAL 5 DAY AS period_starts, 15.00 AS amount;
