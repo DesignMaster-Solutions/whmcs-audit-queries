@@ -1277,6 +1277,86 @@ WHERE p.autoterminatedays > 0 AND h.domainstatus IN ('Active', 'Suspended') AND 
 ORDER BY h.regdate, h.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/1-open-invoice-on-a-removed-gateway.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.duedate, i.total, i.paymentmethod AS gateway
+FROM tblinvoices i
+WHERE i.status = 'Unpaid' AND i.total > 0
+  AND NOT EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = i.paymentmethod AND g.setting = 'name')
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/2-renewal-on-a-removed-gateway.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.nextduedate, x.amount, x.paymentmethod AS gateway
+FROM (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, nextduedate, amount, paymentmethod
+  FROM tblhosting WHERE domainstatus IN ('Active', 'Suspended') AND billingcycle NOT IN ('Free Account', 'One Time')
+  UNION ALL
+  SELECT 'addon', h.id, h.userid, COALESCE(NULLIF(h.name, ''), d.name), h.status, h.nextduedate, h.recurring, h.paymentmethod
+  FROM tblhostingaddons h LEFT JOIN tbladdons d ON d.id = h.addonid
+  WHERE h.status IN ('Active', 'Suspended') AND h.billingcycle NOT IN ('Free', 'Free Account', 'One Time')
+  UNION ALL
+  SELECT 'domain', id, userid, domain, status, nextduedate, recurringamount, paymentmethod
+  FROM tbldomains WHERE status = 'Active' AND donotrenew = 0
+) x
+WHERE x.amount > 0
+  AND NOT EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = x.paymentmethod AND g.setting = 'name')
+ORDER BY x.nextduedate, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/3-client-default-is-a-removed-gateway.sql' AS query_file FROM (
+SELECT c.id AS client_id, c.status, c.defaultgateway AS gateway,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus IN ('Active', 'Suspended'))
+     + (SELECT COUNT(*) FROM tblhostingaddons a WHERE a.userid = c.id AND a.status IN ('Active', 'Suspended'))
+     + (SELECT COUNT(*) FROM tbldomains d WHERE d.userid = c.id AND d.status = 'Active') AS open_items
+FROM tblclients c
+WHERE c.defaultgateway <> '' AND c.status <> 'Closed'
+  AND NOT EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = c.defaultgateway AND g.setting = 'name')
+ORDER BY open_items DESC, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/4-saved-card-on-a-removed-gateway.sql' AS query_file FROM (
+SELECT p.id AS pay_method_id, p.userid AS client_id, p.gateway_name AS gateway, p.payment_type, DATE(p.created_at) AS saved_on,
+       (SELECT COUNT(*) FROM tblpaymethods o WHERE o.userid = p.userid AND o.deleted_at IS NULL
+          AND (o.gateway_name = '' OR EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = o.gateway_name AND g.setting = 'name'))) AS other_saved
+FROM tblpaymethods p
+JOIN tblclients c ON c.id = p.userid AND c.status <> 'Closed'
+WHERE p.deleted_at IS NULL AND p.gateway_name <> ''
+  AND NOT EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = p.gateway_name AND g.setting = 'name')
+ORDER BY other_saved, p.userid, p.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/5-clients-still-on-legacy-paypal.sql' AS query_file FROM (
+SELECT x.userid AS client_id, x.paymentmethod AS gateway, SUM(x.kind = 'item') AS items, SUM(x.kind = 'invoice') AS open_invoices,
+       SUM(COALESCE(x.subscriptionid, '') <> '') AS subscriptions, MIN(x.due) AS first_due
+FROM (
+  SELECT 'item' AS kind, userid, paymentmethod, subscriptionid, nextduedate AS due
+  FROM tblhosting WHERE domainstatus IN ('Active', 'Suspended') AND billingcycle NOT IN ('Free Account', 'One Time') AND amount > 0
+  UNION ALL
+  SELECT 'item', userid, paymentmethod, subscriptionid, nextduedate
+  FROM tblhostingaddons WHERE status IN ('Active', 'Suspended') AND billingcycle NOT IN ('Free', 'Free Account', 'One Time') AND recurring > 0
+  UNION ALL
+  SELECT 'item', userid, paymentmethod, subscriptionid, nextduedate
+  FROM tbldomains WHERE status = 'Active' AND donotrenew = 0 AND recurringamount > 0
+  UNION ALL
+  SELECT 'invoice', userid, paymentmethod, '', duedate FROM tblinvoices WHERE status = 'Unpaid' AND total > 0
+) x
+WHERE x.paymentmethod IN ('paypal', 'paypalcheckout')
+GROUP BY x.userid, x.paymentmethod
+ORDER BY first_due, x.userid, x.paymentmethod
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'old-payment-gateway/6-legacy-paypal-not-ready-for-2027.sql' AS query_file FROM (
+SELECT n.gateway, n.value AS display_name,
+       CASE WHEN v.value = 'on' THEN 'yes' ELSE 'no' END AS on_order_form,
+       CASE WHEN p.gateway IS NULL THEN 'no' ELSE 'yes' END AS paypal_payments_active
+FROM tblpaymentgateways n
+LEFT JOIN tblpaymentgateways v ON v.gateway = n.gateway AND v.setting = 'visible'
+LEFT JOIN tblpaymentgateways p ON p.gateway = 'paypal_ppcpv' AND p.setting = 'name'
+WHERE n.setting = 'name' AND n.gateway IN ('paypal', 'paypalcheckout')
+  AND (v.value = 'on' OR p.gateway IS NULL)
+ORDER BY n.gateway
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'old-price-clients/1-services-under-todays-price.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.qty, cur.code AS currency,
        h.amount AS billed_at, CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially',

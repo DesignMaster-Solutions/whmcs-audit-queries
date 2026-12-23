@@ -1,0 +1,4 @@
+pay_method_id	client_id	gateway	payment_type	saved_on	other_saved
+3	2	oldgate	RemoteCreditCard	2024-01-03	0
+2	1	gone	RemoteCreditCard	2024-01-02	1
+7	5	gone	RemoteBankAccount	2024-01-07	1

@@ -1,0 +1,5 @@
+client_id	gateway	items	open_invoices	subscriptions	first_due
+7	paypal	1	1	1	2026-06-05
+5	paypal	1	0	0	2026-07-04
+7	paypalcheckout	1	0	0	2026-07-06
+6	paypal	2	0	1	2026-07-08

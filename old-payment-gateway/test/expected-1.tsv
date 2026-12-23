@@ -1,0 +1,4 @@
+invoice_id	client_id	duedate	total	gateway
+103	3	2026-06-10	30.00	gone
+104	5	2026-06-12	40.00	
+102	2	2026-06-15	20.00	oldgate

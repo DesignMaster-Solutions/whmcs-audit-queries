@@ -1,0 +1,3 @@
+gateway	display_name	on_order_form	paypal_payments_active
+paypal	PayPal	no	no
+paypalcheckout	PayPal Checkout	yes	no
