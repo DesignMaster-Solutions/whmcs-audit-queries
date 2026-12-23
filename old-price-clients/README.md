@@ -22,7 +22,7 @@ Query 1 returns 34 active services on our Brazilian install, on 15 product and o
 - For one service, tick Auto Recalculate Recurring Price on Save in the client's Products/Services tab and save.
 - Invoices already issued keep their amount. A PayPal subscription keeps charging the old amount until the client sets it up again.
 
-Limits: the saved amount includes paid configurable options, so they can hide a gap. Query 3 compares add-ons at quantity 1. `tblhosting.qty` needs WHMCS 8 or later.
+Limits: the saved amount includes paid configurable options, so they can hide a gap; [configurable-options](../configurable-options/) finds the ones that never reached it. Query 3 compares add-ons at quantity 1. `tblhosting.qty` needs WHMCS 8 or later.
 
 ## Test
 

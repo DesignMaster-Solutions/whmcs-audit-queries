@@ -1,0 +1,4 @@
+service_id	userid	product	billingcycle	nextduedate	currency	billed_now	options_price	options_not_billed
+3	2	Shared	Annually	2099-01-01	EUR	180.00	40.00	Disk space: 10 GB
+8	1	VPS	Monthly	2099-01-15	USD	50.00	12.00	Extra IPs: 4 x IP
+1	1	Shared	Monthly	2099-02-01	USD	10.00	7.00	Disk space: 10 GB; Daily backup: Yes

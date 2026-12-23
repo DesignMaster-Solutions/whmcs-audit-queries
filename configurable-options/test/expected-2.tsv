@@ -1,0 +1,5 @@
+option_id	option_name	choice	currency	free_cycle	highest_price	products_selling_it	live_services
+1	Disk space	20 GB	USD	Annually	48.00	3	2
+3	Extra IPs	IP	USD	Annually	5.00	1	1
+7	Monitoring	Yes	USD	Annually	12.00	3	0
+6	Support level	Phone	USD	Annually	90.00	1	0

@@ -1,0 +1,4 @@
+option_id	option_name	choice	currency	problem	products_selling_it
+1	Disk space	20 GB	EUR	no price row	2
+2	Daily backup	Yes	EUR	no price above 0.00	2
+6	Support level	Phone	EUR	no price row	1

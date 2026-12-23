@@ -1,0 +1,7 @@
+service_id	userid	product	billingcycle	billed_now	option_name	choice	qty	problem
+13	1	Shared	Monthly	10.00	Disk space	deleted (ID 19)	0	choice deleted
+13	1	Shared	Monthly	10.00	Daily backup	deleted (ID 11)	1	choice deleted
+12	1	Bundle	Monthly	80.00	Disk space	10 GB	0	group not assigned to this product
+12	1	Bundle	Monthly	80.00	Extra IPs	IP	1	group not assigned to this product
+21	1	Shared	Monthly	13.00	Extra IPs	IP	1	group not assigned to this product
+13	1	Shared	Monthly	10.00	deleted (ID 99)	deleted (ID 990)	0	option deleted

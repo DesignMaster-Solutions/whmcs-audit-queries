@@ -430,6 +430,103 @@ WHERE SUBSTRING_INDEX(LOWER(TRIM(x.email)), '@', -1) IN
 ORDER BY x.found_in, x.record_id, x.client_id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'configurable-options/1-paid-option-not-billed.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.nextduedate, cur.code AS currency, h.amount AS billed_now,
+       SUM(CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * IF(o.optiontype IN (3, 4), x.qty, 1)) AS options_price,
+       GROUP_CONCAT(CONCAT(o.optionname, ': ', IF(o.optiontype = 4, CONCAT(x.qty, ' x '), ''), v.optionname) ORDER BY o.id SEPARATOR '; ') AS options_not_billed
+FROM tblhosting h
+JOIN tblclients c ON c.id = h.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN tblproducts p ON p.id = h.packageid
+JOIN tblpricing base ON base.type = 'product' AND base.relid = h.packageid AND base.currency = c.currency
+JOIN tblhostingconfigoptions x ON x.relid = h.id
+JOIN tblproductconfigoptions o ON o.id = x.configid
+JOIN tblproductconfigoptionssub v ON v.id = x.optionid AND v.configid = o.id
+JOIN tblproductconfiglinks l ON l.gid = o.gid AND l.pid = h.packageid
+JOIN tblpricing r ON r.type = 'configoptions' AND r.relid = v.id AND r.currency = c.currency
+LEFT JOIN tblclientgroups g ON g.id = c.groupid
+WHERE h.domainstatus IN ('Active', 'Suspended') AND h.promoid = 0 AND COALESCE(g.discountpercent, 0) = 0
+  AND CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) > 0 AND (o.optiontype IN (1, 2) OR x.qty > 0)
+  AND ABS(h.amount - CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), base.monthly, base.quarterly, base.semiannually, base.annually, base.biennially, base.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1)) < 0.01
+GROUP BY h.id, h.userid, p.name, h.billingcycle, h.nextduedate, cur.code, h.amount
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'configurable-options/2-option-free-on-one-cycle.sql' AS query_file FROM (
+SELECT o.id AS option_id, o.optionname AS option_name, v.optionname AS choice, cur.code AS currency, ELT(n.n, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially') AS free_cycle,
+       GREATEST(r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS highest_price,
+       COUNT(DISTINCT p.id) AS products_selling_it,
+       (SELECT COUNT(DISTINCT h.id) FROM tblhostingconfigoptions x JOIN tblhosting h ON h.id = x.relid JOIN tblclients c ON c.id = h.userid
+         WHERE x.optionid = v.id AND (o.optiontype IN (1, 2) OR x.qty > 0) AND c.currency = r.currency
+           AND h.domainstatus IN ('Active', 'Suspended') AND FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially') = n.n) AS live_services
+FROM tblproductconfigoptions o
+JOIN tblproductconfigoptionssub v ON v.configid = o.id
+JOIN tblpricing r ON r.type = 'configoptions' AND r.relid = v.id
+JOIN tblcurrencies cur ON cur.id = r.currency
+JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) n
+JOIN tblproductconfiglinks l ON l.gid = o.gid
+JOIN tblproducts p ON p.id = l.pid AND p.paytype = 'recurring' AND p.retired = 0
+JOIN tblpricing b ON b.type = 'product' AND b.relid = p.id AND b.currency = r.currency
+WHERE o.hidden = 0 AND v.hidden = 0
+  AND CAST(ELT(n.n, r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) = 0 AND CAST(ELT(n.n, b.monthly, b.quarterly, b.semiannually, b.annually, b.biennially, b.triennially) AS DECIMAL(16,2)) > 0
+  AND GREATEST(r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) > 0
+GROUP BY o.id, o.optionname, o.optiontype, v.id, v.optionname, cur.code, r.currency, n.n, r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially
+ORDER BY live_services DESC, products_selling_it DESC, v.id, r.currency, n.n
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'configurable-options/3-no-price-in-a-currency.sql' AS query_file FROM (
+SELECT o.id AS option_id, o.optionname AS option_name, v.optionname AS choice, cur.code AS currency,
+       IF(MAX(r.id) IS NULL, 'no price row', 'no price above 0.00') AS problem, COUNT(DISTINCT p.id) AS products_selling_it
+FROM tblproductconfigoptions o
+JOIN tblproductconfigoptionssub v ON v.configid = o.id
+JOIN tblproductconfiglinks l ON l.gid = o.gid
+JOIN tblproducts p ON p.id = l.pid AND p.paytype <> 'free' AND p.retired = 0
+JOIN tblpricing b ON b.type = 'product' AND b.relid = p.id
+  AND GREATEST(b.monthly, b.quarterly, b.semiannually, b.annually, b.biennially, b.triennially) > 0
+JOIN tblcurrencies cur ON cur.id = b.currency
+LEFT JOIN tblpricing r ON r.type = 'configoptions' AND r.relid = v.id AND r.currency = cur.id
+WHERE o.hidden = 0 AND v.hidden = 0
+  AND (r.id IS NULL OR GREATEST(r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) <= 0)
+  AND EXISTS (SELECT 1 FROM tblpricing e WHERE e.type = 'configoptions' AND e.relid = v.id
+    AND GREATEST(e.monthly, e.quarterly, e.semiannually, e.annually, e.biennially, e.triennially) > 0)
+GROUP BY o.id, o.optionname, v.id, v.optionname, cur.id, cur.code
+ORDER BY products_selling_it DESC, v.id, cur.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'configurable-options/4-prices-swap-between-cycles.sql' AS query_file FROM (
+SELECT o.id AS option_id, o.optionname AS option_name, cur.code AS currency, a.optionname AS choice, b.optionname AS other_choice,
+       ELT(n.n, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially') AS cycle, CAST(ELT(n.n, ra.monthly, ra.quarterly, ra.semiannually, ra.annually, ra.biennially, ra.triennially) AS DECIMAL(16,2)) AS choice_price, CAST(ELT(n.n, rb.monthly, rb.quarterly, rb.semiannually, rb.annually, rb.biennially, rb.triennially) AS DECIMAL(16,2)) AS other_price,
+       ELT(m.n, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially') AS other_cycle, CAST(ELT(m.n, ra.monthly, ra.quarterly, ra.semiannually, ra.annually, ra.biennially, ra.triennially) AS DECIMAL(16,2)) AS choice_price_there, CAST(ELT(m.n, rb.monthly, rb.quarterly, rb.semiannually, rb.annually, rb.biennially, rb.triennially) AS DECIMAL(16,2)) AS other_price_there
+FROM tblproductconfigoptions o
+JOIN tblproductconfigoptionssub a ON a.configid = o.id
+JOIN tblproductconfigoptionssub b ON b.configid = o.id AND b.id <> a.id
+JOIN tblpricing ra ON ra.type = 'configoptions' AND ra.relid = a.id
+JOIN tblpricing rb ON rb.type = 'configoptions' AND rb.relid = b.id AND rb.currency = ra.currency
+JOIN tblcurrencies cur ON cur.id = ra.currency
+JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) n
+JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) m ON m.n > n.n
+WHERE o.optiontype IN (1, 2) AND o.hidden = 0 AND a.hidden = 0 AND b.hidden = 0
+  AND CAST(ELT(n.n, ra.monthly, ra.quarterly, ra.semiannually, ra.annually, ra.biennially, ra.triennially) AS DECIMAL(16,2)) > 0 AND CAST(ELT(m.n, rb.monthly, rb.quarterly, rb.semiannually, rb.annually, rb.biennially, rb.triennially) AS DECIMAL(16,2)) > 0
+  AND CAST(ELT(n.n, ra.monthly, ra.quarterly, ra.semiannually, ra.annually, ra.biennially, ra.triennially) AS DECIMAL(16,2)) < CAST(ELT(n.n, rb.monthly, rb.quarterly, rb.semiannually, rb.annually, rb.biennially, rb.triennially) AS DECIMAL(16,2))
+  AND CAST(ELT(m.n, ra.monthly, ra.quarterly, ra.semiannually, ra.annually, ra.biennially, ra.triennially) AS DECIMAL(16,2)) > CAST(ELT(m.n, rb.monthly, rb.quarterly, rb.semiannually, rb.annually, rb.biennially, rb.triennially) AS DECIMAL(16,2))
+ORDER BY o.id, a.id, b.id, ra.currency, n.n, m.n
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'configurable-options/5-option-the-product-no-longer-has.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.amount AS billed_now,
+       COALESCE(o.optionname, CONCAT('deleted (ID ', x.configid, ')')) AS option_name, COALESCE(v.optionname, CONCAT('deleted (ID ', x.optionid, ')')) AS choice, x.qty,
+       CASE WHEN o.id IS NULL THEN 'option deleted' WHEN v.id IS NULL THEN 'choice deleted' ELSE 'group not assigned to this product' END AS problem
+FROM tblhostingconfigoptions x
+JOIN tblhosting h ON h.id = x.relid
+JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblproductconfigoptions o ON o.id = x.configid
+LEFT JOIN tblproductconfigoptionssub v ON v.id = x.optionid AND v.configid = x.configid
+WHERE h.domainstatus IN ('Active', 'Suspended')
+  AND (o.id IS NULL OR o.optiontype IN (1, 2) OR x.qty > 0)
+  AND (v.id IS NULL OR NOT EXISTS (SELECT 1 FROM tblproductconfiglinks l WHERE l.gid = o.gid AND l.pid = h.packageid))
+ORDER BY problem, h.id, x.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'cron-not-running/1-cron-stopped.sql' AS query_file FROM (
 SELECT c.last_cron_call, l.last_activity, TIMESTAMPDIFF(HOUR, c.last_cron_call, l.last_activity) AS hours_silent
 FROM (SELECT MAX(date) AS last_activity FROM tblactivitylog) l

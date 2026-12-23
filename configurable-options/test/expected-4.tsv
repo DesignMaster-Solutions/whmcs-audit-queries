@@ -1,0 +1,7 @@
+option_id	option_name	currency	choice	other_choice	cycle	choice_price	other_price	other_cycle	choice_price_there	other_price_there
+1	Disk space	USD	10 GB	20 GB	Monthly	5.00	8.00	Quarterly	25.00	20.00
+1	Disk space	USD	20 GB	10 GB	Quarterly	20.00	25.00	Semi-Annually	48.00	30.00
+6	Support level	USD	Phone	Basic	Quarterly	14.00	15.00	Semi-Annually	90.00	30.00
+6	Support level	USD	Phone	Priority	Quarterly	14.00	20.00	Semi-Annually	90.00	40.00
+6	Support level	USD	Basic	Phone	Monthly	5.00	9.00	Quarterly	15.00	14.00
+6	Support level	USD	Priority	Phone	Monthly	5.00	9.00	Quarterly	20.00	14.00
