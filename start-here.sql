@@ -2013,6 +2013,114 @@ WHERE COALESCE(c.value, '') NOT IN ('1', 'on')
 ORDER BY s.setting
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'ssl-not-issued/1-paid-not-issued.sql' AS query_file FROM (
+SELECT s.id AS ssl_order_id, h.userid AS client_id, h.id AS service_id, NULLIF(s.addon_id, 0) AS addon_id,
+       CASE WHEN s.addon_id > 0 THEN COALESCE(NULLIF(ha.name, ''), a.name) ELSE p.name END AS product, h.domain,
+       s.status AS ssl_status, h.domainstatus AS service_status, DATE(MIN(i.datepaid)) AS first_paid, DATE(MAX(i.datepaid)) AS last_paid, SUM(ii.amount) AS total_paid
+FROM tblsslorders s
+JOIN tblhosting h ON h.id = s.serviceid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblhostingaddons ha ON ha.id = s.addon_id
+LEFT JOIN tbladdons a ON a.id = ha.addonid
+JOIN tblinvoiceitems ii ON (s.addon_id = 0 AND ii.type = 'Hosting' AND ii.relid = s.serviceid) OR (s.addon_id > 0 AND ii.type = 'Addon' AND ii.relid = s.addon_id)
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE s.status <> 'Completed' AND i.status = 'Paid' AND ii.amount > 0
+  AND CASE WHEN s.addon_id > 0 THEN ha.status ELSE h.domainstatus END = 'Active'
+  AND NOT EXISTS (SELECT 1 FROM tblsslorders n WHERE n.serviceid = s.serviceid AND n.addon_id = s.addon_id AND n.id > s.id)
+GROUP BY s.id, h.userid, h.id, s.addon_id, ha.name, a.name, p.name, h.domain, s.status, h.domainstatus
+ORDER BY first_paid, s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ssl-not-issued/2-paid-no-ssl-order.sql' AS query_file FROM (
+SELECT x.client_id, x.service_id, x.addon_id, x.product, x.domain, DATE(MIN(i.datepaid)) AS first_paid, DATE(MAX(i.datepaid)) AS last_paid, SUM(ii.amount) AS total_paid
+FROM (
+  SELECT h.userid AS client_id, h.id AS service_id, NULL AS addon_id, p.name AS product, h.domain
+  FROM tblhosting h
+  JOIN tblproducts p ON p.id = h.packageid
+  WHERE h.domainstatus = 'Active'
+    AND h.packageid IN (SELECT o.packageid FROM tblsslorders s JOIN tblhosting o ON o.id = s.serviceid WHERE s.addon_id = 0)
+    AND NOT EXISTS (SELECT 1 FROM tblsslorders s WHERE s.serviceid = h.id AND s.addon_id = 0)
+  UNION ALL
+  SELECT h.userid, h.id, ha.id, COALESCE(NULLIF(ha.name, ''), a.name), h.domain
+  FROM tblhostingaddons ha
+  JOIN tblhosting h ON h.id = ha.hostingid
+  JOIN tbladdons a ON a.id = ha.addonid
+  WHERE ha.status = 'Active'
+    AND ha.addonid IN (SELECT o.addonid FROM tblsslorders s JOIN tblhostingaddons o ON o.id = s.addon_id)
+    AND NOT EXISTS (SELECT 1 FROM tblsslorders s WHERE s.addon_id = ha.id)
+) x
+JOIN tblinvoiceitems ii ON (x.addon_id IS NULL AND ii.type = 'Hosting' AND ii.relid = x.service_id) OR (ii.type = 'Addon' AND ii.relid = x.addon_id)
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status = 'Paid' AND ii.amount > 0
+GROUP BY x.client_id, x.service_id, x.addon_id, x.product, x.domain
+ORDER BY first_paid, x.service_id, x.addon_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ssl-not-issued/3-closed-but-order-open.sql' AS query_file FROM (
+SELECT s.id AS ssl_order_id, s.userid AS client_id, s.serviceid AS service_id, NULLIF(s.addon_id, 0) AS addon_id,
+       CASE WHEN s.addon_id > 0 THEN COALESCE(NULLIF(ha.name, ''), a.name) ELSE p.name END AS product, h.domain, s.module, s.status AS ssl_status,
+       CASE WHEN s.addon_id > 0 THEN COALESCE(ha.status, 'Deleted') ELSE COALESCE(h.domainstatus, 'Deleted') END AS item_status
+FROM tblsslorders s
+LEFT JOIN tblhosting h ON h.id = s.serviceid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblhostingaddons ha ON ha.id = s.addon_id
+LEFT JOIN tbladdons a ON a.id = ha.addonid
+WHERE s.status NOT IN ('Completed', 'Cancelled', 'Expired')
+  AND CASE WHEN s.addon_id > 0 THEN COALESCE(ha.status, 'Deleted') ELSE COALESCE(h.domainstatus, 'Deleted') END IN ('Cancelled', 'Terminated', 'Fraud', 'Deleted')
+ORDER BY s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ssl-not-issued/4-issued-but-not-on-the-site.sql' AS query_file FROM (
+SELECT s.id AS ssl_order_id, h.userid AS client_id, h.id AS service_id, NULLIF(s.addon_id, 0) AS addon_id,
+       CASE WHEN s.addon_id > 0 THEN COALESCE(NULLIF(ha.name, ''), a.name) ELSE p.name END AS product, h.domain,
+       CASE WHEN t.active = 0 THEN 'no valid certificate' WHEN t.expiry_date < NOW() THEN 'expired since the last check' ELSE 'free certificate' END AS site_shows,
+       t.issuer_org, DATE(t.expiry_date) AS expires, DATE(t.last_synced_date) AS last_checked
+FROM tblsslorders s
+JOIN tblhosting h ON h.id = s.serviceid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblhostingaddons ha ON ha.id = s.addon_id
+LEFT JOIN tbladdons a ON a.id = ha.addonid
+JOIN tblsslstatus t ON t.domain_name = h.domain AND t.user_id = h.userid
+WHERE s.status = 'Completed'
+  AND CASE WHEN s.addon_id > 0 THEN ha.status ELSE h.domainstatus END = 'Active'
+  AND NOT EXISTS (SELECT 1 FROM tblsslorders n WHERE n.serviceid = s.serviceid AND n.addon_id = s.addon_id AND n.id > s.id)
+  AND NOT EXISTS (SELECT 1 FROM tblsslstatus n WHERE n.domain_name = t.domain_name AND n.user_id = t.user_id AND n.id > t.id)
+  AND (t.active = 0 OR t.expiry_date < NOW() OR t.issuer_org LIKE 'Let%s Encrypt%' OR t.issuer_org LIKE 'cPanel%'
+    OR t.issuer_org LIKE 'Google Trust%' OR t.issuer_org LIKE '%Cloudflare%' OR t.issuer_org LIKE 'ZeroSSL%')
+ORDER BY s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ssl-not-issued/5-renewal-paid-module-failed.sql' AS query_file FROM (
+SELECT x.client_id, x.service_id, x.addon_id, x.product, x.domain, x.failures, DATE(x.first_failed) AS first_failed, DATE(e.date) AS last_failed,
+       SUM(ii.amount) AS paid_since, SUBSTRING_INDEX(e.description, ' - Error: ', -1) AS last_error
+FROM (
+  SELECT h.userid AS client_id, h.id AS service_id, NULL AS addon_id, p.name AS product, h.domain, COUNT(*) AS failures, MIN(l.date) AS first_failed, MAX(l.id) AS last_id
+  FROM tblactivitylog l
+  JOIN tblhosting h ON h.id = CAST(SUBSTRING(l.description, 35) AS UNSIGNED)
+  LEFT JOIN tblproducts p ON p.id = h.packageid
+  LEFT JOIN (SELECT CAST(SUBSTRING(description, 39) AS UNSIGNED) AS item_id, MAX(id) AS last_ok FROM tblactivitylog
+             WHERE description LIKE 'Module Renew Successful - Service ID: %' GROUP BY 1) ok ON ok.item_id = h.id
+  WHERE l.description LIKE 'Module Renew Failed - Service ID: %' AND h.domainstatus = 'Active' AND l.id > COALESCE(ok.last_ok, 0)
+  GROUP BY h.userid, h.id, p.name, h.domain
+  UNION ALL
+  SELECT h.userid, h.id, ha.id, COALESCE(NULLIF(ha.name, ''), a.name), h.domain, COUNT(*), MIN(l.date), MAX(l.id)
+  FROM tblactivitylog l
+  JOIN tblhostingaddons ha ON ha.id = CAST(SUBSTRING(l.description, 33) AS UNSIGNED)
+  JOIN tblhosting h ON h.id = ha.hostingid
+  LEFT JOIN tbladdons a ON a.id = ha.addonid
+  LEFT JOIN (SELECT CAST(SUBSTRING(description, 37) AS UNSIGNED) AS item_id, MAX(id) AS last_ok FROM tblactivitylog
+             WHERE description LIKE 'Module Renew Successful - Addon ID: %' GROUP BY 1) ok ON ok.item_id = ha.id
+  WHERE l.description LIKE 'Module Renew Failed - Addon ID: %' AND ha.status = 'Active' AND l.id > COALESCE(ok.last_ok, 0)
+  GROUP BY h.userid, h.id, ha.id, ha.name, a.name, h.domain
+) x
+JOIN tblactivitylog e ON e.id = x.last_id
+JOIN tblinvoiceitems ii ON (x.addon_id IS NULL AND ii.type = 'Hosting' AND ii.relid = x.service_id) OR (ii.type = 'Addon' AND ii.relid = x.addon_id)
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE i.status = 'Paid' AND ii.amount > 0 AND DATE(i.datepaid) >= DATE(x.first_failed)
+GROUP BY x.client_id, x.service_id, x.addon_id, x.product, x.domain, x.failures, x.first_failed, e.date, e.description
+ORDER BY x.first_failed, x.service_id, x.addon_id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'tax-not-charged/2-rules-that-never-add-anything.sql' AS query_file FROM (
 SELECT id, level, name, country, state, taxrate
 FROM tbltax

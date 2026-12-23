@@ -36,6 +36,7 @@ Query 1 compares the expiry date with the due date on the paid invoice line. A r
 
 ## Related
 
+- The same for SSL, backup and other add-ons, renewal paid and refused by the module: [ssl-not-issued](../ssl-not-issued/)
 - New domains paid for and never registered: [paid-but-pending](../paid-but-pending/)
 - Free domains that expire because WHMCS skips the renewal: [free-domain-renewals](../free-domain-renewals/)
 - Domains renewing at an old price: [domain-renewal-price](../domain-renewal-price/)

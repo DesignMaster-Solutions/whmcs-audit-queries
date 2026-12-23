@@ -1,0 +1,7 @@
+client_id	service_id	addon_id	product	domain	failures	first_failed	last_failed	paid_since	last_error
+71	71	NULL	Hosting	servicefailed.test	2	2025-07-01	2026-07-01	102.00	This order has expired
+85	85	185	NULL	addongone2.test	2	2025-08-01	2026-08-01	25.00	Plan removed
+81	81	NULL	NULL	productgone.test	1	2025-09-01	2025-09-01	60.00	Timeout
+72	72	71	Daily backup	backupfailed.test	1	2026-07-02	2026-07-02	15.00	No balance
+74	74	NULL	Hosting	failedagain.test	1	2026-07-04	2026-07-04	53.00	Card declined at provider
+78	78	180	Big backup	addonok.test	1	2026-07-10	2026-07-10	27.00	Plan removed

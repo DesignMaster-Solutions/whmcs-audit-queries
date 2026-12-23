@@ -1,0 +1,5 @@
+client_id	service_id	addon_id	product	domain	first_paid	last_paid	total_paid
+15	24	NULL	SSL Standard	mixed.test	2025-01-02	2025-01-02	60.00
+9	18	NULL	SSL Standard	noorder.test	2025-05-02	2026-05-02	115.00
+10	19	119	SSL Basic	addonnoorder.test	2026-05-01	2026-05-01	18.00
+10	19	122	Second SSL	addonnoorder.test	2026-05-01	2026-05-01	20.00

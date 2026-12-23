@@ -1,0 +1,14 @@
+ssl_order_id	client_id	service_id	addon_id	product	domain	site_shows	issuer_org	expires	last_checked
+6	5	14	NULL	SSL Standard	reordered.test	free certificate	Let's Encrypt	2099-01-01	2026-06-01
+51	51	51	NULL	SSL Standard	novalid.test	no valid certificate		NULL	2026-06-01
+52	52	52	152	SSL Basic	letsencrypt.test	free certificate	Let's Encrypt	2099-01-01	2026-06-02
+53	53	53	NULL	SSL Standard	stale.test	expired since the last check	DigiCert Inc	2026-01-10	2025-12-01
+57	57	57	NULL	SSL Standard	cpanelfree.test	free certificate	cPanel, Inc.	2099-01-01	2026-06-01
+58	58	58	NULL	SSL Standard	google.test	free certificate	Google Trust Services	2099-01-01	2026-06-01
+59	59	59	NULL	SSL Standard	cloudflare.test	free certificate	"Cloudflare	2099-01-01	2026-06-01
+60	60	60	NULL	SSL Standard	zerossl.test	free certificate	ZeroSSL	2099-01-01	2026-06-01
+64	63	63	NULL	SSL Standard	good.test	no valid certificate		NULL	2026-06-01
+65	64	64	NULL	SSL Standard	badlater.test	no valid certificate		NULL	2026-06-01
+82	82	82	NULL	NULL	productgone2.test	no valid certificate		NULL	2026-06-01
+83	83	83	183	SSL Basic	twoaddons.test	no valid certificate		NULL	2026-06-01
+85	84	84	NULL	SSL Standard	shared.test	no valid certificate		NULL	2026-06-01

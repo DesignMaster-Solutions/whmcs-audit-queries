@@ -1,0 +1,7 @@
+ssl_order_id	client_id	service_id	addon_id	product	domain	ssl_status	service_status	first_paid	last_paid	total_paid
+2	2	11	111	SSL Basic	waiting.test	Awaiting Issuance	Active	2025-02-01	2026-02-01	36.00
+81	81	81	NULL	NULL	productgone.test	Awaiting Configuration	Active	2025-09-01	2025-09-01	60.00
+1	1	10	NULL	SSL Standard	neverconfigured.test	Awaiting Configuration	Active	2026-03-05	2026-03-05	60.00
+3	3	12	112	SSL for shop	cancelledorder.test	Cancelled	Suspended	2026-04-01	2026-04-01	25.00
+8	6	15	NULL	SSL Standard	neworderopen.test	Configuration Submitted	Active	2026-04-04	2026-04-04	60.00
+11	14	23	124	SSL two	twocerts.test	Awaiting Issuance	Active	2026-05-05	2026-05-05	31.00

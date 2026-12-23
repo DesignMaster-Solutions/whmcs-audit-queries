@@ -1,0 +1,8 @@
+ssl_order_id	client_id	service_id	addon_id	product	domain	module	ssl_status	item_status
+31	31	31	NULL	SSL Standard	terminated.test	certmodule	Awaiting Configuration	Terminated
+32	32	32	132	SSL Basic	addoncancelled.test	marketconnect	Awaiting Issuance	Cancelled
+33	33	33	NULL	SSL Standard	fraud.test	certmodule	Awaiting Configuration	Fraud
+37	37	37	NULL	SSL Standard	cancelled.test	certmodule	Configuration Submitted	Cancelled
+40	40	940	NULL	NULL	NULL	certmodule	Awaiting Configuration	Deleted
+41	41	32	941	NULL	addoncancelled.test	marketconnect	Awaiting Issuance	Deleted
+42	32	32	139	Extra SSL	addoncancelled.test	marketconnect	Awaiting Configuration	Terminated

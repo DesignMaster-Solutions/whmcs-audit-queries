@@ -37,6 +37,7 @@ For add-ons, `NULL` means a custom add-on typed on the service, with no predefin
 
 ## Related
 
+- Active, paid and the SSL certificate never came out: [ssl-not-issued](../ssl-not-issued/)
 - Clients suspended after they paid: [paid-but-suspended](../paid-but-suspended/)
 - Upgrades paid and never applied: [upgrades-not-applied](../upgrades-not-applied/)
 - Services with no server, and plans whose next order has nowhere to go: [wrong-server](../wrong-server/)
