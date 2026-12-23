@@ -1,0 +1,4 @@
+item_id	userid	client_status	description	amount	invoices_so_far
+32	99	deleted	Deleted client	20.00	2
+30	7	Inactive	Inactive, one-off	90.00	0
+31	8	Closed	Closed, recurring	20.00	5

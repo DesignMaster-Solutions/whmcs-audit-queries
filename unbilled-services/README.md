@@ -21,6 +21,8 @@ Queries 1 to 3 leave out free and one-time items, items priced at zero, and doma
 - Whether to bill the client for the months that were missed is a decision for you and the client, not for the query.
 - Many rows at once? Check under Utilities > Automation Status that the cron runs every day, or run [cron-not-running](../cron-not-running/).
 
+One-off work and accepted quotes are not services, so they are not here: see [work-not-billed](../work-not-billed/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: the broken cases, plus the ones that must not match: an open invoice, a Payment Pending one, a suspended service, a free account, one-time items, a service paid three years ahead, a ten-year domain, a domain set to Do Not Renew, an invoice for add-on 12 next to service 12) and compares each query with `test/expected-N`.

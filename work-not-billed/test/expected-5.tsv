@@ -1,0 +1,4 @@
+item_id	userid	description	amount	cancelled_invoices
+41	1	Invoice deleted	75.00	deleted
+40	1	Cancelled twice	70.00	103, 104
+45	1	Service with my ID	65.00	deleted

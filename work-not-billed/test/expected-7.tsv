@@ -1,0 +1,6 @@
+quote_id	userid	subject	total	datecreated	accepted	invoices_since
+1	0	New client site	1000.00	2026-01-10	2026-01-12	0
+9	11	Paid by another	900.00	2026-01-10	2026-01-12	6
+8	11	Not number 80	800.00	2026-01-10	2026-01-12	6
+7	11	Older invoice	700.00	2026-01-10	NULL	6
+6	11	Invoice cancelled	600.00	2026-01-10	2026-01-12	6

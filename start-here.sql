@@ -2055,6 +2055,96 @@ WHERE u.status = 'Completed' AND u.paid = 'N' AND u.amount > 0 AND COALESCE(i.st
 ORDER BY u.date DESC, u.id DESC
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/1-item-never-scheduled.sql' AS query_file FROM (
+SELECT b.id AS item_id, b.userid, b.description, b.hours, b.amount
+FROM tblbillableitems b
+WHERE b.invoiceaction = 0 AND b.invoicecount = 0 AND b.amount <> 0
+ORDER BY b.amount DESC, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/2-item-the-cron-missed.sql' AS query_file FROM (
+SELECT b.id AS item_id, b.userid, b.description, b.amount,
+       CASE b.invoiceaction WHEN 1 THEN 'next cron run' WHEN 3 THEN 'due date passed' ELSE 'recurring, due date passed' END AS waiting_for,
+       b.duedate, b.invoicecount AS invoices_so_far
+FROM tblbillableitems b
+WHERE b.amount <> 0
+  AND ((b.invoiceaction = 1 AND b.invoicecount = 0)
+    OR (b.invoiceaction = 3 AND b.invoicecount = 0 AND b.duedate < CURDATE())
+    OR (b.invoiceaction = 4 AND (b.recurfor = 0 OR b.invoicecount < b.recurfor) AND b.duedate < CURDATE()))
+ORDER BY b.invoiceaction = 1, b.duedate, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/3-no-next-invoice-to-join.sql' AS query_file FROM (
+SELECT w.item_id, w.userid, w.description, w.amount, w.next_renewal
+FROM (
+  SELECT b.id AS item_id, b.userid, b.description, b.amount,
+         (SELECT MIN(r.due) FROM (
+            SELECT h.userid, h.nextduedate AS due FROM tblhosting h
+            WHERE h.domainstatus IN ('Active', 'Suspended') AND h.amount > 0 AND h.billingcycle NOT IN ('Free Account', 'One Time')
+            UNION ALL
+            SELECT s.userid, a.nextduedate FROM tblhostingaddons a JOIN tblhosting s ON s.id = a.hostingid
+            WHERE a.status IN ('Active', 'Suspended') AND a.recurring > 0 AND a.billingcycle NOT IN ('Free', 'Free Account', 'One Time', 'onetime')
+            UNION ALL
+            SELECT d.userid, d.nextduedate FROM tbldomains d
+            WHERE d.status = 'Active' AND d.donotrenew = 0 AND d.recurringamount > 0
+          ) r WHERE r.userid = b.userid AND r.due > '1000-01-01') AS next_renewal
+  FROM tblbillableitems b
+  WHERE b.invoiceaction = 2 AND b.invoicecount = 0 AND b.amount <> 0
+) w
+WHERE w.next_renewal IS NULL OR w.next_renewal > CURDATE() + INTERVAL 60 DAY
+ORDER BY w.next_renewal, w.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/4-item-of-a-closed-client.sql' AS query_file FROM (
+SELECT b.id AS item_id, b.userid, COALESCE(c.status, 'deleted') AS client_status, b.description, b.amount, b.invoicecount AS invoices_so_far
+FROM tblbillableitems b
+LEFT JOIN tblclients c ON c.id = b.userid
+WHERE (c.id IS NULL OR c.status <> 'Active') AND b.amount <> 0
+  AND (b.invoicecount = 0 OR (b.invoiceaction = 4 AND (b.recurfor = 0 OR b.invoicecount < b.recurfor)))
+ORDER BY c.id IS NOT NULL, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/5-invoice-cancelled-or-deleted.sql' AS query_file FROM (
+SELECT b.id AS item_id, b.userid, b.description, b.amount, COALESCE(x.cancelled_invoices, 'deleted') AS cancelled_invoices
+FROM tblbillableitems b
+LEFT JOIN (
+  SELECT ii.relid, GROUP_CONCAT(i.id ORDER BY i.id SEPARATOR ', ') AS cancelled_invoices, SUM(i.status <> 'Cancelled') AS live
+  FROM tblinvoiceitems ii
+  JOIN tblinvoices i ON i.id = ii.invoiceid
+  WHERE ii.type = 'Item'
+  GROUP BY ii.relid
+) x ON x.relid = b.id
+WHERE b.invoiceaction <> 4 AND b.invoicecount > 0 AND b.amount <> 0 AND COALESCE(x.live, 0) = 0
+ORDER BY b.amount DESC, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/6-recurring-item-ended.sql' AS query_file FROM (
+SELECT b.id AS item_id, b.userid, b.description, b.amount, b.recur, b.recurcycle, b.recurfor AS times, MAX(i.date) AS last_invoice
+FROM tblbillableitems b
+JOIN tblclients c ON c.id = b.userid AND c.status = 'Active'
+JOIN tblinvoiceitems ii ON ii.type = 'Item' AND ii.relid = b.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+WHERE b.invoiceaction = 4 AND b.recurfor > 0 AND b.invoicecount >= b.recurfor AND b.amount <> 0
+GROUP BY b.id, b.userid, b.description, b.amount, b.recur, b.recurcycle, b.recurfor
+HAVING MAX(i.date) >= CURDATE() - INTERVAL 90 DAY
+ORDER BY last_invoice DESC, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'work-not-billed/7-accepted-quote-not-invoiced.sql' AS query_file FROM (
+SELECT q.id AS quote_id, q.userid, q.subject, q.total, q.datecreated, CASE WHEN q.dateaccepted > '1000-01-01' THEN q.dateaccepted END AS accepted,
+       (SELECT COUNT(*) FROM tblinvoices i WHERE q.userid > 0 AND i.userid = q.userid AND i.date >= q.datecreated) AS invoices_since
+FROM tblquotes q
+WHERE q.stage = 'Accepted' AND q.total > 0
+  AND NOT EXISTS (
+    SELECT 1 FROM tblinvoices i
+    WHERE q.userid > 0 AND i.userid = q.userid AND i.date >= q.datecreated AND i.status <> 'Cancelled'
+      AND (i.total = q.total OR i.subtotal = q.subtotal
+        OR i.notes REGEXP CONCAT('#', q.id, '([^0-9]|$)')
+        OR EXISTS (SELECT 1 FROM tblinvoiceitems ii WHERE ii.invoiceid = i.id AND ii.description REGEXP CONCAT('#', q.id, '([^0-9]|$)')))
+  )
+ORDER BY q.total DESC, q.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'wrong-server/1-no-server-on-the-service.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, p.servertype AS module, h.domainstatus AS status, h.regdate, h.domain, h.username,
        CASE WHEN h.server = 0 THEN 'none' ELSE CONCAT('deleted (ID ', h.server, ')') END AS server

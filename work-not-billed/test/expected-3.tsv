@@ -1,0 +1,5 @@
+item_id	userid	description	amount	next_renewal
+21	2	Only free and one-time	60.00	NULL
+25	6	Everything closed	60.00	NULL
+29	10	Yearly domain	60.00	2098-06-01
+22	3	Yearly client	60.00	2099-06-01
