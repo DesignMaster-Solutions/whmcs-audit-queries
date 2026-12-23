@@ -1,0 +1,5 @@
+upgrade_id	type	kind	item_id	client_id	name	status	ordered_on	amount	order_id	invoice_id	invoice_status
+27	package	service	24	2	invoicegone.example	Suspended	2026-03-05	4.00	206	999	deleted
+36	addon	addon	7	2	Weekly copy	Active	2026-03-03	3.00	0	NULL	no invoice
+31	addon	addon	27	2	Backup	Active	2026-03-02	3.00	207	0	no invoice
+26	package	service	23	2	neverpaid.example	Active	2026-03-01	5.00	205	105	Unpaid

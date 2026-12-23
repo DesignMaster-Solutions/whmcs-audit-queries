@@ -1,0 +1,2 @@
+upgrade_id	service_id	client_id	domain	status	ordered_on	amount	paid	order_id	current_product	ordered_product	recurring_amount
+7	6	1	backagain.example	Active	2026-01-14	5.00	Y	202	Starter	Business	5.00

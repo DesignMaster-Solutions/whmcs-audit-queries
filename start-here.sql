@@ -1525,5 +1525,130 @@ WHERE status = 'Unpaid'
   AND duedate < date
 ORDER BY duedate, id
 ) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/1-paid-still-pending.sql' AS query_file FROM (
+SELECT u.id AS upgrade_id, u.type, x.kind, x.item_id, x.userid AS client_id, x.name, x.status, u.date AS ordered_on, u.amount,
+       u.orderid AS order_id, o.invoiceid AS invoice_id, CASE WHEN COALESCE(o.invoiceid, 0) = 0 THEN 'no invoice' ELSE COALESCE(i.status, 'deleted') END AS invoice_status,
+       CASE WHEN u.type <> 'package' THEN NULL
+            WHEN x.packageid = CAST(SUBSTRING_INDEX(u.newvalue, ',', 1) AS UNSIGNED)
+             AND REPLACE(REPLACE(LOWER(x.billingcycle), '-', ''), ' ', '') LIKE CONCAT(SUBSTRING_INDEX(u.newvalue, ',', -1), '%') THEN 'yes'
+            ELSE 'no' END AS already_there
+FROM tblupgrades u
+JOIN (
+  SELECT 'service' AS kind, h.id AS item_id, h.userid, h.domain AS name, h.domainstatus AS status, h.packageid, h.billingcycle FROM tblhosting h
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status, NULL, NULL
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = CASE WHEN u.type = 'addon' THEN 'addon' ELSE 'service' END AND x.item_id = u.relid
+LEFT JOIN tblorders o ON o.id = u.orderid
+LEFT JOIN tblinvoices i ON i.id = o.invoiceid
+WHERE u.status = 'Pending' AND (u.paid = 'Y' OR i.status = 'Paid')
+  AND x.status IN ('Active', 'Suspended')
+ORDER BY u.date, u.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/2-completed-but-on-the-old-product.sql' AS query_file FROM (
+SELECT u.id AS upgrade_id, h.id AS service_id, h.userid AS client_id, h.domain, h.domainstatus AS status, u.date AS ordered_on, u.amount, u.paid,
+       u.orderid AS order_id, p.name AS current_product, n.name AS ordered_product, h.amount AS recurring_amount
+FROM (
+  SELECT MAX(id) AS id FROM tblupgrades WHERE type = 'package' AND status = 'Completed' GROUP BY relid
+) last
+JOIN tblupgrades u ON u.id = last.id
+JOIN tblhosting h ON h.id = u.relid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblproducts n ON n.id = CAST(SUBSTRING_INDEX(u.newvalue, ',', 1) AS UNSIGNED)
+WHERE h.domainstatus IN ('Active', 'Suspended')
+  AND h.packageid = CAST(u.originalvalue AS UNSIGNED)
+  AND h.packageid <> CAST(SUBSTRING_INDEX(u.newvalue, ',', 1) AS UNSIGNED)
+ORDER BY u.date DESC, u.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/3-change-package-failed.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.product, f.failures, l.date AS last_failure,
+       SUBSTRING(l.description, LOCATE(' - Error: ', l.description) + 10) AS last_error
+FROM (
+  SELECT CASE WHEN description LIKE '%Service ID: %' THEN 'service' ELSE 'addon' END AS kind,
+         CAST(SUBSTRING_INDEX(SUBSTRING(description, LOCATE(' ID: ', description) + 5), ' ', 1) AS UNSIGNED) AS item_id,
+         SUM(description LIKE 'Module Change Package Failed%') AS failures,
+         MAX(CASE WHEN description LIKE 'Module Change Package Failed%' THEN id END) AS last_failed_log,
+         MAX(id) AS last_log
+  FROM tblactivitylog
+  WHERE description LIKE 'Module Change Package Failed - Service ID: %' OR description LIKE 'Module Change Package Failed - Addon ID: %'
+     OR description LIKE 'Module Change Package Successful - Service ID: %' OR description LIKE 'Module Change Package Successful - Addon ID: %'
+  GROUP BY kind, item_id
+) f
+JOIN (
+  SELECT 'service' AS kind, h.id AS item_id, h.userid, h.domain AS name, h.domainstatus AS status, p.name AS product
+  FROM tblhosting h LEFT JOIN tblproducts p ON p.id = h.packageid
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status, d.name
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = f.kind AND x.item_id = f.item_id
+JOIN tblactivitylog l ON l.id = f.last_failed_log
+WHERE f.last_log = f.last_failed_log
+  AND x.status IN ('Active', 'Suspended')
+ORDER BY l.date DESC, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/4-new-product-at-the-old-price.sql' AS query_file FROM (
+SELECT z.upgrade_id, z.service_id, z.client_id, z.domain, z.ordered_on, z.old_product, z.new_product, z.billingcycle, z.currency,
+       z.renews_at, z.new_price * z.units AS new_product_price, z.nextduedate
+FROM (
+  SELECT u.id AS upgrade_id, h.id AS service_id, h.userid AS client_id, h.domain, u.date AS ordered_on, po.name AS old_product, pn.name AS new_product,
+         h.billingcycle, cur.code AS currency, h.amount AS renews_at, h.nextduedate, GREATEST(h.qty, 1) AS units,
+         CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'),
+         ro.monthly, ro.quarterly, ro.semiannually, ro.annually, ro.biennially, ro.triennially) AS DECIMAL(16,2)) AS old_price,
+         CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'),
+         rn.monthly, rn.quarterly, rn.semiannually, rn.annually, rn.biennially, rn.triennially) AS DECIMAL(16,2)) AS new_price
+  FROM (
+    SELECT MAX(id) AS id FROM tblupgrades WHERE type = 'package' AND status = 'Completed' GROUP BY relid
+  ) last
+  JOIN tblupgrades u ON u.id = last.id
+  JOIN tblhosting h ON h.id = u.relid AND h.packageid = CAST(SUBSTRING_INDEX(u.newvalue, ',', 1) AS UNSIGNED)
+  JOIN tblclients c ON c.id = h.userid
+  JOIN tblcurrencies cur ON cur.id = c.currency
+  JOIN tblproducts po ON po.id = CAST(u.originalvalue AS UNSIGNED)
+  JOIN tblproducts pn ON pn.id = h.packageid
+  JOIN tblpricing ro ON ro.type = 'product' AND ro.relid = po.id AND ro.currency = c.currency
+  JOIN tblpricing rn ON rn.type = 'product' AND rn.relid = pn.id AND rn.currency = c.currency
+  WHERE h.domainstatus IN ('Active', 'Suspended')
+) z
+WHERE z.renews_at = z.old_price * z.units AND z.old_price <> z.new_price AND z.new_price >= 0
+ORDER BY z.nextduedate, z.service_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/5-ordered-and-never-paid.sql' AS query_file FROM (
+SELECT u.id AS upgrade_id, u.type, x.kind, x.item_id, x.userid AS client_id, x.name, x.status, u.date AS ordered_on,
+       DATEDIFF(CURDATE(), u.date) AS days_waiting, u.amount, u.orderid AS order_id, o.invoiceid AS invoice_id, CASE WHEN COALESCE(o.invoiceid, 0) = 0 THEN 'no invoice' ELSE COALESCE(i.status, 'deleted') END AS invoice_status
+FROM tblupgrades u
+JOIN (
+  SELECT 'service' AS kind, h.id AS item_id, h.userid, h.domain AS name, h.domainstatus AS status FROM tblhosting h
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = CASE WHEN u.type = 'addon' THEN 'addon' ELSE 'service' END AND x.item_id = u.relid
+LEFT JOIN tblorders o ON o.id = u.orderid
+LEFT JOIN tblinvoices i ON i.id = o.invoiceid
+WHERE u.status = 'Pending' AND u.paid = 'N' AND COALESCE(i.status, '') <> 'Paid'
+  AND x.status IN ('Active', 'Suspended') AND DATEDIFF(CURDATE(), u.date) >= 7
+ORDER BY u.date, u.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'upgrades-not-applied/6-applied-and-never-paid.sql' AS query_file FROM (
+SELECT u.id AS upgrade_id, u.type, x.kind, x.item_id, x.userid AS client_id, x.name, x.status, u.date AS ordered_on, u.amount,
+       u.orderid AS order_id, o.invoiceid AS invoice_id, CASE WHEN COALESCE(o.invoiceid, 0) = 0 THEN 'no invoice' ELSE COALESCE(i.status, 'deleted') END AS invoice_status
+FROM tblupgrades u
+JOIN (
+  SELECT 'service' AS kind, h.id AS item_id, h.userid, h.domain AS name, h.domainstatus AS status FROM tblhosting h
+  UNION ALL
+  SELECT 'addon', a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.status
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+) x ON x.kind = CASE WHEN u.type = 'addon' THEN 'addon' ELSE 'service' END AND x.item_id = u.relid
+LEFT JOIN tblorders o ON o.id = u.orderid
+LEFT JOIN tblinvoices i ON i.id = o.invoiceid
+WHERE u.status = 'Completed' AND u.paid = 'N' AND u.amount > 0 AND COALESCE(i.status, '') <> 'Paid'
+  AND x.status IN ('Active', 'Suspended')
+ORDER BY u.date DESC, u.id DESC
+) AS q
 ) AS summary
 ORDER BY rows_found = 0, query_file;

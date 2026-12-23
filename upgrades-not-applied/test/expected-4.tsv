@@ -1,0 +1,4 @@
+upgrade_id	service_id	client_id	domain	ordered_on	old_product	new_product	billingcycle	currency	renews_at	new_product_price	nextduedate
+14	12	3	oldpriceeur.example	2026-01-17	Starter	Business	Annually	EUR	110.00	240.00	2027-01-15
+13	11	1	oldprice.example	2026-01-16	Starter	Business	Monthly	USD	5.00	10.00	2027-02-01
+15	13	1	overcharged.example	2026-01-18	Business	Starter	Quarterly	USD	28.00	14.00	2027-03-01

@@ -30,5 +30,6 @@ Limits: the saved amount includes paid configurable options, so they can hide a 
 
 ## Full guide and the addon
 
+- Upgraded and still billed the old product's price: [upgrades-not-applied](../upgrades-not-applied/)
 - Step-by-step guide: [Find the WHMCS clients still paying an old price](https://www.designmastersolutions.com/whmcs-addons/whmcs-old-price-clients/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - These three queries are not in the addon. The price list itself (free cycles, missing currency prices, promo codes, domains and tax) is checked inside the WHMCS admin by [Brasa Pricing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9275-brasa-pricing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace). It never changes a price.

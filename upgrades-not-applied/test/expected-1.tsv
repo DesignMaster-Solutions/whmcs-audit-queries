@@ -1,0 +1,7 @@
+upgrade_id	type	kind	item_id	client_id	name	status	ordered_on	amount	order_id	invoice_id	invoice_status	already_there
+3	package	service	3	1	cyclestuck.example	Suspended	2026-01-09	90.00	202	102	Paid	no
+1	package	service	1	1	paidstuck.example	Active	2026-01-10	5.00	201	101	Paid	no
+2	package	service	2	1	recordstuck.example	Active	2026-01-11	0.00	0	NULL	no invoice	yes
+5	configoptions	service	5	1	optionstuck.example	Active	2026-01-13	9.00	202	102	Paid	NULL
+6	addon	addon	4	2	Backup	Active	2026-01-13	3.00	202	102	Paid	NULL
+34	addon	addon	5	2	Nightly copy	Active	2026-01-13	3.00	202	102	Paid	NULL
