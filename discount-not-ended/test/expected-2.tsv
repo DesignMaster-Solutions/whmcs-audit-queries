@@ -1,0 +1,4 @@
+service_id	userid	code	allowed	used	last_discounted_invoice	full_price	billed_now	lost_per_renewal
+202	1	WELCOME20	1	1	16	10.00	7.00	3.00
+201	1	THREE20	3	3	14	10.00	8.00	2.00
+301	1	THREE20	3	4	66	10.00	8.00	2.00

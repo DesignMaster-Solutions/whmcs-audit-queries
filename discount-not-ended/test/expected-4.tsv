@@ -1,0 +1,4 @@
+service_id	userid	nextduedate	code	allowed	used	paid_until_now	next_price
+303	1	2027-01-10	THREE20	3	3	8.00	10.00
+210	1	2027-01-20	THREE20	3	3	8.00	10.00
+204	1	2027-02-09	THREE20	3	3	8.00	10.00

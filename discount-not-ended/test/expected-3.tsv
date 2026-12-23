@@ -1,0 +1,3 @@
+service_id	userid	domainstatus	code	allowed	used	last_discounted_invoice	total_discount
+302	1	Cancelled	WELCOME20	1	5	97	10.00
+301	1	Active	THREE20	3	4	66	8.00

@@ -13,7 +13,7 @@ A test code at 100% that nobody deleted keeps working for anyone who finds it, a
 - Run on a copy of the database or with a read-only user.
 - A row is a lead, not a verdict: a partner, a staff account or a holiday offer can be free on purpose. Ask whoever created the code.
 - Query 1 with a value in `requires`: WHMCS accepts the code only when the cart also has one of those products. If they all cost money, it is a "buy X, get Y free" bundle and every order still brings a payment. Check their prices before you close it.
-- To stop a code, do not delete it: deleting removes the record of who used it. Under Configuration > Promotions, set the expiration date to today or the maximum uses to the current uses.
+- To stop a code, do not delete it: deleting removes the record of who used it. It also leaves the discounted price on every service that had the code: [discount-not-ended](../discount-not-ended/) lists them. Under Configuration > Promotions, set the expiration date to today or the maximum uses to the current uses.
 - Expiring the code does not fix query 3. WHMCS stores the recurring amount on each service when it is ordered: change the recurring amount on the service itself, and tell the client first if the discount was promised.
 - Fixed amount and price override codes are not here. They are free only when they cover the price, which depends on the product, the cycle and the currency, so plain SQL cannot decide it. Compare each one with the prices it applies to.
 

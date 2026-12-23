@@ -1,0 +1,4 @@
+service_id	userid	product	billingcycle	nextduedate	code	type	value	billed_now	list_price
+402	2	Shared Hosting	Annually	2027-01-11	TWOOFF	Fixed Amount	2.00	1000.00	1000.00
+401	1	Shared Hosting	Monthly	2027-01-12	FOREVER20	Percentage	20.00	10.00	10.00
+412	1	Shared Hosting	Monthly	2027-01-13	THREE20	Percentage	20.00	10.00	10.00

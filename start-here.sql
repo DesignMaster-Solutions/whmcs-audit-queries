@@ -542,6 +542,109 @@ WHERE reg.id IS NULL OR ren.id IS NULL
 ORDER BY cur.code, t.extension
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'discount-not-ended/1-code-gone-price-still-discounted.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.nextduedate, d.invoice_id AS last_discounted_invoice,
+       d.full_price, h.amount AS billed_now, d.full_price - h.amount AS lost_per_renewal
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+JOIN (
+  SELECT ii.relid, ii.invoiceid AS invoice_id, SUM(CASE WHEN ii.type = 'Hosting' THEN ii.amount ELSE 0 END) AS full_price, SUM(ii.amount) AS charged
+  FROM tblinvoiceitems ii
+  JOIN (
+    SELECT x.relid, MAX(x.invoiceid) AS invoiceid
+    FROM tblinvoiceitems x JOIN tblinvoices i ON i.id = x.invoiceid
+    WHERE x.type = 'PromoHosting' AND x.amount < 0 AND i.status <> 'Cancelled'
+    GROUP BY x.relid
+  ) l ON l.relid = ii.relid AND l.invoiceid = ii.invoiceid
+  WHERE ii.type IN ('Hosting', 'PromoHosting')
+  GROUP BY ii.relid, ii.invoiceid
+) d ON d.relid = h.id
+LEFT JOIN tblpromotions pr ON pr.id = h.promoid
+WHERE pr.id IS NULL AND h.domainstatus IN ('Active', 'Suspended') AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND ABS(h.amount - d.charged) < 0.01
+ORDER BY lost_per_renewal DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'discount-not-ended/2-limit-used-up-price-still-discounted.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, pr.code, CASE WHEN pr.recurring = 1 THEN pr.recurfor ELSE 1 END AS allowed, u.used,
+       d.invoice_id AS last_discounted_invoice, d.full_price, h.amount AS billed_now, d.full_price - h.amount AS lost_per_renewal
+FROM tblhosting h
+JOIN tblpromotions pr ON pr.id = h.promoid
+JOIN (
+  SELECT x.relid, y.id AS promoid, COUNT(DISTINCT x.invoiceid) AS used, MAX(x.invoiceid) AS last_id
+  FROM tblinvoiceitems x JOIN tblinvoices i ON i.id = x.invoiceid
+  JOIN tblpromotions y ON LOCATE(CONCAT(' ', y.code, ' - '), x.description) > 0
+  WHERE x.type = 'PromoHosting' AND x.amount < 0 AND i.status <> 'Cancelled'
+  GROUP BY x.relid, y.id
+) u ON u.relid = h.id AND u.promoid = h.promoid
+JOIN (
+  SELECT relid, invoiceid AS invoice_id, SUM(CASE WHEN type = 'Hosting' THEN amount ELSE 0 END) AS full_price, SUM(amount) AS charged
+  FROM tblinvoiceitems WHERE type IN ('Hosting', 'PromoHosting') GROUP BY relid, invoiceid
+) d ON d.relid = h.id AND d.invoice_id = u.last_id
+WHERE h.domainstatus IN ('Active', 'Suspended') AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND (pr.recurring = 0 OR pr.recurfor > 0) AND u.used >= CASE WHEN pr.recurring = 1 THEN pr.recurfor ELSE 1 END
+  AND ABS(h.amount - d.charged) < 0.01
+  AND EXISTS (SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices ni ON ni.id = n.invoiceid
+              WHERE n.type = 'Hosting' AND n.relid = h.id AND n.invoiceid > u.last_id AND ni.status <> 'Cancelled')
+ORDER BY lost_per_renewal DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'discount-not-ended/3-more-discounts-than-the-code-allows.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, h.domainstatus, pr.code, CASE WHEN pr.recurring = 1 THEN pr.recurfor ELSE 1 END AS allowed,
+       COUNT(DISTINCT x.invoiceid) AS used, MAX(x.invoiceid) AS last_discounted_invoice, -SUM(x.amount) AS total_discount
+FROM tblinvoiceitems x
+JOIN tblinvoices i ON i.id = x.invoiceid
+JOIN tblhosting h ON h.id = x.relid
+JOIN tblpromotions pr ON LOCATE(CONCAT(' ', pr.code, ' - '), x.description) > 0
+WHERE x.type = 'PromoHosting' AND x.amount < 0 AND i.status <> 'Cancelled' AND (pr.recurring = 0 OR pr.recurfor > 0)
+GROUP BY h.id, h.userid, h.domainstatus, pr.id, pr.code, pr.recurring, pr.recurfor
+HAVING used > allowed
+ORDER BY used DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'discount-not-ended/4-next-invoice-goes-to-full-price.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, h.nextduedate, pr.code, pr.recurfor AS allowed, u.used, d.charged AS paid_until_now, d.full_price AS next_price
+FROM tblhosting h
+JOIN tblpromotions pr ON pr.id = h.promoid
+JOIN (
+  SELECT x.relid, y.id AS promoid, COUNT(DISTINCT x.invoiceid) AS used, MAX(x.invoiceid) AS last_id
+  FROM tblinvoiceitems x JOIN tblinvoices i ON i.id = x.invoiceid
+  JOIN tblpromotions y ON LOCATE(CONCAT(' ', y.code, ' - '), x.description) > 0
+  WHERE x.type = 'PromoHosting' AND x.amount < 0 AND i.status <> 'Cancelled'
+  GROUP BY x.relid, y.id
+) u ON u.relid = h.id AND u.promoid = h.promoid
+JOIN (
+  SELECT relid, invoiceid AS invoice_id, SUM(CASE WHEN type = 'Hosting' THEN amount ELSE 0 END) AS full_price, SUM(amount) AS charged
+  FROM tblinvoiceitems WHERE type IN ('Hosting', 'PromoHosting') GROUP BY relid, invoiceid
+) d ON d.relid = h.id AND d.invoice_id = u.last_id
+WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND pr.recurring = 1 AND pr.recurfor > 0 AND u.used >= pr.recurfor
+  AND NOT EXISTS (SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices ni ON ni.id = n.invoiceid
+                  WHERE n.type = 'Hosting' AND n.relid = h.id AND n.invoiceid > u.last_id AND ni.status <> 'Cancelled')
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'discount-not-ended/5-code-attached-price-never-reduced.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.nextduedate, pr.code, pr.type, pr.value, h.amount AS billed_now,
+       CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'),
+         r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) AS list_price
+FROM tblhosting h
+JOIN tblclients c ON c.id = h.userid
+JOIN tblproducts p ON p.id = h.packageid
+JOIN tblpricing r ON r.type = 'product' AND r.relid = h.packageid AND r.currency = c.currency
+JOIN tblpromotions pr ON pr.id = h.promoid
+WHERE h.domainstatus IN ('Active', 'Suspended') AND h.amount > 0
+  AND pr.recurring = 1 AND pr.type IN ('Percentage', 'Fixed Amount') AND pr.value > 0
+  AND FIND_IN_SET(h.packageid, pr.appliesto) > 0 AND (pr.cycles = '' OR FIND_IN_SET(h.billingcycle, pr.cycles) > 0)
+  AND (pr.recurfor = 0 OR pr.recurfor > (
+    SELECT COUNT(DISTINCT x.invoiceid) FROM tblinvoiceitems x JOIN tblinvoices i ON i.id = x.invoiceid
+    WHERE x.type = 'PromoHosting' AND x.relid = h.id AND i.status <> 'Cancelled'))
+  AND NOT EXISTS (SELECT 1 FROM tblhostingconfigoptions o WHERE o.relid = h.id)
+  AND h.amount >= CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'),
+        r.monthly, r.quarterly, r.semiannually, r.annually, r.biennially, r.triennially) AS DECIMAL(16,2)) * GREATEST(h.qty, 1) - 0.01
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'domain-not-renewed/1-renewal-paid-expiry-did-not-move.sql' AS query_file FROM (
 SELECT d.id, d.userid, d.domain, d.status, d.registrar, d.expirydate,
        COUNT(*) AS renewals_paid, MIN(i.id) AS first_invoice, MIN(i.datepaid) AS paid_on

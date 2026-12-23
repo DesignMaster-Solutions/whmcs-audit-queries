@@ -1,0 +1,3 @@
+service_id	userid	product	billingcycle	nextduedate	last_discounted_invoice	full_price	billed_now	lost_per_renewal
+102	1	Shared Hosting	Monthly	2027-01-06	4	10.00	0.00	10.00
+101	1	Shared Hosting	Monthly	2027-01-05	2	10.00	8.00	2.00
