@@ -25,6 +25,10 @@ It looks like the signup IP, but WHMCS overwrites it at every login. On one of o
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: two waves, plus the ones that must not match: one person with two accounts, dots outside Gmail, clients who share today's login IP but signed up from different ones, two accounts with three orders from one IP, a day with four declines) and compares each query with `test/expected-N`.
 
+## Related
+
+- Affiliates earning on their own second account: [affiliate-commissions](../affiliate-commissions/)
+
 ## Full guide and the addon
 
 - Step-by-step guide: [Find the fake signups in your WHMCS](https://www.designmastersolutions.com/whmcs-addons/find-fake-signups/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

@@ -42,6 +42,7 @@ Query 2 finds the notes by the text WHMCS writes on them, "Applied Credit Note",
 
 ## Related
 
+- Affiliate commission kept on a refunded invoice: [affiliate-commissions](../affiliate-commissions/)
 - Paid, but the late fee never came in, or open only because of it: [late-fees](../late-fees/)
 - Paid invoices with no number, or a number used twice: [invoice-numbers](../invoice-numbers/)
 - The same payment booked twice: [duplicate-payments](../duplicate-payments/)

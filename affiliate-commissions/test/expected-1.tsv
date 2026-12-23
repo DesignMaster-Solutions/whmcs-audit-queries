@@ -1,0 +1,5 @@
+invoice_id	invoice_status	total	received	given_back	affiliate_id	referral_id	service_id	commission
+202	Refunded	50.00	50.00	50.00	1	102	2	20.00
+222	Unpaid	50.00	NULL	NULL	5	122	22	8.00
+203	Paid	50.00	50.00	50.00	1	103	3	6.00
+223	Cancelled	50.00	NULL	NULL	NULL	999	NULL	2.00

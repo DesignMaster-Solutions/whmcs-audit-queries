@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 114 checks
+## Start here: one paste, 120 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +22,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 37 of the 114 checks had rows on one, 21 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 37 of the 120 checks had rows on one, 21 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -33,6 +33,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
 | [duplicate-clients](duplicate-clients/) | One person on two accounts: same e-mail, one Gmail inbox written two ways, same tax ID, same phone and last name, mistyped provider |
 | [before-merging-clients](before-merging-clients/) | What each of two accounts holds and who logs in, before a merge that cannot be undone; look-alike accounts in different currencies or with money waiting |
+| [affiliate-commissions](affiliate-commissions/) | Affiliate commissions kept after a refund or chargeback, paid twice on one invoice, earned on the affiliate's own account, stuck in pending, missing on a paid renewal, balances the history does not explain |
 | [cancellation-requests](cancellation-requests/) | Services still running for free after the client asked to cancel, clients billed or charged after asking, add-ons left active on a cancelled service |
 | [card-not-charged](card-not-charged/) | Clients on a card gateway WHMCS cannot charge: no saved card, a card that expires before the renewal, auto charge turned off, overdue with a good card on file |
 | [client-email-typos](client-email-typos/) | Clients whose invoices never arrive: misspelled providers, addresses that cannot receive mail, and logins or contacts still wrong after the profile was fixed |

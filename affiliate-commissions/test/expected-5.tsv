@@ -1,0 +1,4 @@
+affiliate_id	referral_id	service_id	client_id	domain	invoice_id	paid_on	billed
+5	124	23	10	secondmissed.example	225	2026-05-25	50.00
+5	116	16	10	onetimemissed.example	216	2026-05-16	50.00
+5	113	13	10	missed.example	313	2026-05-13	50.00

@@ -1,0 +1,4 @@
+matched_on	affiliate_id	affiliate_client_id	referred_client_id	referral_id	service_id	domain	service_status	commission
+phone	1	1	11	107	7	secondaccount.example	Active	11.00
+ip	2	2	12	108	8	sameip.example	Active	10.00
+same account	1	1	1	106	6	own.example	Active	0.00
