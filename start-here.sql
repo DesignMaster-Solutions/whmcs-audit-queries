@@ -1885,6 +1885,134 @@ WHERE h.subscriptionid <> '' AND h.paymentmethod LIKE '%paypal%'
 ORDER BY i.duedate, i.id, h.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/1-service-still-active.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, p.name AS product, h.domain, r.id AS invoice_id, r.status AS invoice_status,
+       ii.amount AS refunded_line, DATE(r.last_refund) AS refunded_on, ii.duedate AS period_starts, h.billingcycle,
+       CASE WHEN h.billingcycle <> 'One Time' THEN h.nextduedate END AS next_due_date,
+       (SELECT MIN(x.id) FROM tblinvoices x WHERE x.userid = r.userid AND x.id > r.id AND x.total = r.total AND x.status = 'Paid') AS maybe_replaced_by
+FROM tblinvoiceitems ii
+JOIN (
+  SELECT i.id, i.userid, i.status, i.total, MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+  FROM tblinvoices i
+  LEFT JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+  GROUP BY i.id, i.userid, i.status, i.total, i.credit
+  HAVING i.status = 'Refunded' OR (i.credit = 0 AND SUM(a.amountout) > 0 AND SUM(a.amountin) - SUM(a.amountout) <= 0.01)
+) r ON r.id = ii.invoiceid
+JOIN tblhosting h ON h.id = ii.relid
+LEFT JOIN tblproducts p ON p.id = h.packageid
+WHERE ii.type = 'Hosting' AND ii.amount > 0 AND h.domainstatus = 'Active'
+  AND (h.billingcycle = 'One Time' OR h.nextduedate > ii.duedate)
+  AND NOT EXISTS (
+    SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices p ON p.id = n.invoiceid
+    WHERE n.type = 'Hosting' AND n.relid = h.id AND n.invoiceid <> ii.invoiceid AND n.duedate >= ii.duedate AND p.status = 'Paid')
+ORDER BY r.last_refund DESC, r.id, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/2-addon-still-active.sql' AS query_file FROM (
+SELECT ha.id AS addon_id, h.userid AS client_id, COALESCE(NULLIF(ha.name, ''), d.name) AS addon, h.id AS service_id, h.domainstatus AS service_status,
+       r.id AS invoice_id, r.status AS invoice_status, ii.amount AS refunded_line, DATE(r.last_refund) AS refunded_on, ii.duedate AS period_starts,
+       CASE WHEN ha.billingcycle <> 'One Time' THEN ha.nextduedate END AS next_due_date,
+       (SELECT MIN(x.id) FROM tblinvoices x WHERE x.userid = r.userid AND x.id > r.id AND x.total = r.total AND x.status = 'Paid') AS maybe_replaced_by
+FROM tblinvoiceitems ii
+JOIN (
+  SELECT i.id, i.userid, i.status, i.total, MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+  FROM tblinvoices i
+  LEFT JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+  GROUP BY i.id, i.userid, i.status, i.total, i.credit
+  HAVING i.status = 'Refunded' OR (i.credit = 0 AND SUM(a.amountout) > 0 AND SUM(a.amountin) - SUM(a.amountout) <= 0.01)
+) r ON r.id = ii.invoiceid
+JOIN tblhostingaddons ha ON ha.id = ii.relid
+LEFT JOIN tbladdons d ON d.id = ha.addonid
+LEFT JOIN tblhosting h ON h.id = ha.hostingid
+WHERE ii.type = 'Addon' AND ii.amount > 0 AND ha.status = 'Active'
+  AND (ha.billingcycle = 'One Time' OR ha.nextduedate > ii.duedate)
+  AND NOT EXISTS (
+    SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices p ON p.id = n.invoiceid
+    WHERE n.type = 'Addon' AND n.relid = ha.id AND n.invoiceid <> ii.invoiceid AND n.duedate >= ii.duedate AND p.status = 'Paid')
+ORDER BY r.last_refund DESC, r.id, ha.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/3-domain-kept-after-refund.sql' AS query_file FROM (
+SELECT d.id AS domain_id, d.userid AS client_id, d.domain, ii.type AS paid_for, r.id AS invoice_id, r.status AS invoice_status,
+       ii.amount AS refunded_line, DATE(r.last_refund) AS refunded_on, d.registrar, d.expirydate AS expires, d.nextduedate AS next_due_date,
+       (SELECT MIN(x.id) FROM tblinvoices x WHERE x.userid = r.userid AND x.id > r.id AND x.total = r.total AND x.status = 'Paid') AS maybe_replaced_by
+FROM tblinvoiceitems ii
+JOIN (
+  SELECT i.id, i.userid, i.status, i.total, MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+  FROM tblinvoices i
+  LEFT JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+  GROUP BY i.id, i.userid, i.status, i.total, i.credit
+  HAVING i.status = 'Refunded' OR (i.credit = 0 AND SUM(a.amountout) > 0 AND SUM(a.amountin) - SUM(a.amountout) <= 0.01)
+) r ON r.id = ii.invoiceid
+JOIN tbldomains d ON d.id = ii.relid
+WHERE ii.type IN ('DomainRegister', 'DomainTransfer', 'Domain') AND ii.amount > 0 AND d.status = 'Active' AND d.nextduedate > ii.duedate
+  AND NOT EXISTS (
+    SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices p ON p.id = n.invoiceid
+    WHERE n.type IN ('DomainRegister', 'DomainTransfer', 'Domain') AND n.relid = d.id AND n.invoiceid <> ii.invoiceid AND n.duedate >= ii.duedate AND p.status = 'Paid')
+ORDER BY r.last_refund DESC, r.id, d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/4-upgrade-kept-after-refund.sql' AS query_file FROM (
+SELECT u.id AS upgrade_id, h.id AS service_id, h.userid AS client_id, h.domain, o.name AS old_product, p.name AS product_now,
+       r.id AS invoice_id, r.status AS invoice_status, ii.amount AS refunded_line, DATE(r.last_refund) AS refunded_on, u.date AS upgraded_on, h.nextduedate AS next_due_date
+FROM tblinvoiceitems ii
+JOIN (
+  SELECT i.id, i.status, MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+  FROM tblinvoices i
+  LEFT JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+  GROUP BY i.id, i.status, i.credit
+  HAVING i.status = 'Refunded' OR (i.credit = 0 AND SUM(a.amountout) > 0 AND SUM(a.amountin) - SUM(a.amountout) <= 0.01)
+) r ON r.id = ii.invoiceid
+JOIN tblupgrades u ON u.id = ii.relid AND u.type = 'package' AND u.status = 'Completed'
+JOIN tblhosting h ON h.id = u.relid AND h.packageid = CAST(SUBSTRING_INDEX(u.newvalue, ',', 1) AS UNSIGNED)
+LEFT JOIN tblproducts o ON o.id = CAST(u.originalvalue AS UNSIGNED)
+LEFT JOIN tblproducts p ON p.id = h.packageid
+WHERE ii.type = 'Upgrade' AND ii.amount > 0 AND h.domainstatus = 'Active'
+  AND NOT EXISTS (
+    SELECT 1 FROM tblinvoiceitems n JOIN tblinvoices v ON v.id = n.invoiceid
+    WHERE n.type = 'Hosting' AND n.relid = h.id AND n.duedate > u.date AND v.status = 'Paid')
+ORDER BY r.last_refund DESC, r.id, u.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/5-add-funds-refunded-credit-kept.sql' AS query_file FROM (
+SELECT c.id AS client_id, r.id AS invoice_id, r.status AS invoice_status, ii.amount AS deposit, DATE(r.last_refund) AS refunded_on,
+       c.credit AS balance_now, LEAST(ii.amount, c.credit) AS at_risk
+FROM tblinvoiceitems ii
+JOIN (
+  SELECT i.id, i.status, MAX(CASE WHEN a.amountout > 0 THEN a.date END) AS last_refund
+  FROM tblinvoices i
+  LEFT JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+  GROUP BY i.id, i.status, i.credit
+  HAVING i.status = 'Refunded' OR (i.credit = 0 AND SUM(a.amountout) > 0 AND SUM(a.amountin) - SUM(a.amountout) <= 0.01)
+) r ON r.id = ii.invoiceid
+JOIN tblinvoices v ON v.id = r.id
+JOIN tblclients c ON c.id = v.userid
+WHERE ii.type = 'AddFunds' AND c.credit > 0
+  AND NOT EXISTS (SELECT 1 FROM tblcredit t WHERE t.clientid = c.id AND t.amount = -ii.amount AND t.date >= DATE(r.last_refund))
+ORDER BY at_risk DESC, r.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/6-refunded-more-than-received.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.total, SUM(a.amountin) AS received, SUM(a.amountout) AS given_back,
+       SUM(a.amountout) - SUM(a.amountin) AS too_much, SUM(a.amountout > 0) AS refunds, DATE(MAX(CASE WHEN a.amountout > 0 THEN a.date END)) AS last_refund
+FROM tblinvoices i
+JOIN tblaccounts a ON a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit')
+GROUP BY i.id, i.userid, i.status, i.total
+HAVING too_much > 0.01
+ORDER BY too_much DESC, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'refunded-still-active/7-reversal-actions-off.sql' AS query_file FROM (
+SELECT s.setting, s.label AS turn_on, COALESCE(c.value, 'not set') AS value_now
+FROM (
+  SELECT 'ReversalChangeInvoiceStatus' AS setting, 'Change Invoice Status' AS label
+  UNION ALL SELECT 'ReversalChangeDueDates', 'Change Due Dates'
+) s
+LEFT JOIN tblconfiguration c ON c.setting = s.setting
+WHERE COALESCE(c.value, '') NOT IN ('1', 'on')
+ORDER BY s.setting
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'tax-not-charged/2-rules-that-never-add-anything.sql' AS query_file FROM (
 SELECT id, level, name, country, state, taxrate
 FROM tbltax

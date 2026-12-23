@@ -1,0 +1,4 @@
+invoice_id	client_id	status	total	received	given_back	too_much	refunds	last_refund
+175	45	Refunded	90.00	90.00	180.00	90.00	2	2026-05-04
+171	41	Refunded	30.00	30.00	60.00	30.00	2	2026-05-03
+172	42	Paid	30.00	30.00	45.00	15.00	1	2026-05-02

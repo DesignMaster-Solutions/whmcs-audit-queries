@@ -1,0 +1,8 @@
+addon_id	client_id	addon	service_id	service_status	invoice_id	invoice_status	refunded_line	refunded_on	period_starts	next_due_date	maybe_replaced_by
+186	186	Daily backup	186	Active	186	Paid	100.00	2026-07-05	2026-07-01	2027-07-01	NULL
+181	181	Daily backup	181	Active	181	Paid	100.00	2026-07-03	2026-07-01	2027-07-01	193
+31	1	Daily backup	11	Active	101	Refunded	10.00	2026-05-08	2026-05-01	2027-05-01	NULL
+32	6	Extra IP	16	Terminated	131	Refunded	5.00	2026-05-06	2026-05-01	2026-06-01	NULL
+38	NULL	Daily backup	NULL	NULL	131	Refunded	5.00	2026-05-06	2026-05-01	2027-05-01	NULL
+33	7	Migration	17	Active	132	Paid	15.00	2026-04-20	2026-04-01	NULL	NULL
+183	183	Daily backup	183	Active	183	Refunded	100.00	NULL	2026-07-01	2027-07-01	NULL

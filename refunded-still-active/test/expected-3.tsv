@@ -1,0 +1,7 @@
+domain_id	client_id	domain	paid_for	invoice_id	invoice_status	refunded_line	refunded_on	registrar	expires	next_due_date	maybe_replaced_by
+186	186	case186.test	Domain	186	Paid	100.00	2026-07-05	enom	2027-07-01	2027-07-01	NULL
+181	181	case181.test	Domain	181	Paid	100.00	2026-07-03	enom	2027-07-01	2027-07-01	193
+41	1	registered.test	DomainRegister	141	Refunded	12.00	2026-05-09	enom	2027-05-01	2027-05-01	NULL
+42	2	transferred.test	DomainTransfer	141	Refunded	12.00	2026-05-09	enom	2027-04-02	2027-04-02	NULL
+43	3	renewed.test	Domain	141	Refunded	12.00	2026-05-09	enom	2027-03-03	2027-03-03	NULL
+183	183	case183.test	Domain	183	Refunded	100.00	NULL	enom	2027-07-01	2027-07-01	NULL

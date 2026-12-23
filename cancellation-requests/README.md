@@ -26,6 +26,7 @@ When a service has more than one request, only the newest counts. Query 1 leaves
 
 ## Related
 
+- Refunded in full and the service still runs: [refunded-still-active](../refunded-still-active/)
 - PayPal still charging after the service was closed: [paypal-subscriptions](../paypal-subscriptions/)
 - Overdue accounts never removed from the server: [not-terminated](../not-terminated/)
 - Services WHMCS never invoices for other reasons: [unbilled-services](../unbilled-services/)

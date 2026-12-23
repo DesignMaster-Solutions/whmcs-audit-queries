@@ -1,0 +1,5 @@
+upgrade_id	service_id	client_id	domain	old_product	product_now	invoice_id	invoice_status	refunded_line	refunded_on	upgraded_on	next_due_date
+186	386	186	case186-up.test	NULL	NULL	186	Paid	100.00	2026-07-05	2026-07-01	2027-07-01
+181	381	181	case181-up.test	Starter	Business	181	Paid	100.00	2026-07-03	2026-07-01	2027-07-01
+61	51	21	upgraded.test	Starter	Business	151	Refunded	10.00	2026-05-18	2026-05-15	2026-06-01
+183	383	183	case183-up.test	Starter	Business	183	Refunded	100.00	NULL	2026-07-01	2027-07-01

@@ -43,6 +43,7 @@ Set an [Affiliate Commission Delay](https://docs.whmcs.com/9-1/system/general-se
 ## Related
 
 - Signups that share a mailbox or an IP: [fake-signups](../fake-signups/)
+- Refunded in full and the service still runs: [refunded-still-active](../refunded-still-active/)
 - Refunded invoices still marked Paid: [paid-without-payment](../paid-without-payment/)
 - Guide: [Find fake signups in WHMCS](https://www.designmastersolutions.com/whmcs-addons/find-fake-signups/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, for the billing checks: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs inside the WHMCS admin and shows how many records each check finds. It does not include these six queries.

@@ -1,0 +1,12 @@
+service_id	client_id	product	domain	invoice_id	invoice_status	refunded_line	refunded_on	period_starts	billingcycle	next_due_date	maybe_replaced_by
+186	186	Starter	case186.test	186	Paid	100.00	2026-07-05	2026-07-01	Annually	2027-07-01	NULL
+181	181	Starter	case181.test	181	Paid	100.00	2026-07-03	2026-07-01	Annually	2027-07-01	193
+12	2	Business	chargeback.test	102	Paid	20.00	2026-05-28	2026-05-10	Monthly	2026-06-10	NULL
+25	15	Starter	earlierpaid.test	115	Refunded	10.00	2026-05-26	2026-05-25	Monthly	2026-06-25	125
+24	14	Starter	openafter.test	114	Refunded	10.00	2026-05-22	2026-05-20	Monthly	2026-06-20	NULL
+11	1	Starter	refunded.test	101	Refunded	100.00	2026-05-08	2026-05-01	Annually	2027-05-01	NULL
+27	17	Starter	addonpaid.test	117	Refunded	100.00	2026-05-04	2026-05-02	Annually	2027-05-02	NULL
+13	3	Setup help	onetime.test	103	Refunded	50.00	2026-03-03	2026-03-01	One Time	NULL	NULL
+14	4	NULL	marked.test	104	Refunded	100.00	NULL	2026-01-15	Annually	2027-01-15	NULL
+28	18	Starter	rebilled.test	118	Refunded	70.00	NULL	2026-05-01	Annually	2027-05-01	129
+183	183	Starter	case183.test	183	Refunded	100.00	NULL	2026-07-01	Annually	2027-07-01	NULL
