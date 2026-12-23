@@ -1,0 +1,3 @@
+server	username	live_services	clients	service_ids	one_domain	other_domain
+web1	shared	2	2	601, 602	first.example	second.example
+web1	imported	2	1	603, 604	mine.example	mine.example

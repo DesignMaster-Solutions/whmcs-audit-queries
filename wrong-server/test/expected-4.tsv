@@ -1,0 +1,8 @@
+product_id	product	module	hidden	autosetup	problem
+5	Legacy Plan	cpanel	0	payment	no enabled server of this module in group Retired boxes
+6	Promo Plan	cpanel	0	payment	no enabled server of this module in group Empty
+8	Moved Plan	cpanel	0	payment	no enabled server of this module in group Plesk only
+12	DirectAdmin Hosting	directadmin	0	on	no enabled default server for this module
+13	Game Server	tcadmin	0	on	server group 8 was deleted
+3	Plesk Hosting	plesk	1	on	no enabled default server for this module
+7	Partner Plan	cpanel	1		server group 9 was deleted

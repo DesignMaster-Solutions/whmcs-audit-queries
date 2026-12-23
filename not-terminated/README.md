@@ -51,6 +51,7 @@ Two live installs, both on WHMCS 9.1:
 ## Related
 
 - Overdue services the cron could not suspend: [paid-but-suspended](../paid-but-suspended/)
+- Two services on one account, to check before you terminate either: [wrong-server](../wrong-server/)
 - Add-ons whose service was deleted and that WHMCS never bills: [unbilled-services](../unbilled-services/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - [Brasa Billing Audit](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) lists overdue services the cron could not suspend and items WHMCS never bills, inside the WHMCS admin. It has no check for failed terminations, so keep these queries for those.

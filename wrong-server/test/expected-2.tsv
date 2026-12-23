@@ -1,0 +1,3 @@
+service_id	userid	product	product_module	server	server_module	status	domain
+202	6	Shared Hosting	cpanel	plesk1	plesk	Active	cpanel-on-plesk.example
+201	6	Plesk Business	plesk	web2	cpanel	Suspended	plesk-on-cpanel.example

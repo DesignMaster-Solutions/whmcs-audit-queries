@@ -1,0 +1,5 @@
+service_id	userid	product	module	status	regdate	domain	username	server
+104	3	Shared Hosting	cpanel	Active	2022-01-01	also-never-created.example		none
+101	1	Shared Hosting	cpanel	Active	2026-11-09	lost-server.example	lostserv	none
+102	2	Shared Hosting	cpanel	Suspended	2024-02-01	server-deleted.example	serverde	deleted (ID 88)
+103	3	Game Server	tcadmin	Active	2023-05-01	game.example	game1	deleted (ID 77)

@@ -2054,5 +2054,75 @@ WHERE u.status = 'Completed' AND u.paid = 'N' AND u.amount > 0 AND COALESCE(i.st
   AND x.status IN ('Active', 'Suspended')
 ORDER BY u.date DESC, u.id DESC
 ) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/1-no-server-on-the-service.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, p.servertype AS module, h.domainstatus AS status, h.regdate, h.domain, h.username,
+       CASE WHEN h.server = 0 THEN 'none' ELSE CONCAT('deleted (ID ', h.server, ')') END AS server
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+LEFT JOIN tblservers s ON s.id = h.server
+WHERE h.domainstatus IN ('Active', 'Suspended') AND p.servertype <> '' AND s.id IS NULL
+  AND (h.server > 0 OR EXISTS (SELECT 1 FROM tblservers t WHERE t.type = p.servertype))
+ORDER BY h.username <> '', h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/2-server-of-another-module.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid, p.name AS product, p.servertype AS product_module, s.name AS server, s.type AS server_module, h.domainstatus AS status, h.domain
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+JOIN tblservers s ON s.id = h.server
+WHERE h.domainstatus IN ('Active', 'Suspended') AND p.servertype <> '' AND s.type <> p.servertype
+ORDER BY s.name, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/3-disabled-server-still-in-use.sql' AS query_file FROM (
+SELECT s.id AS server_id, s.name AS server, s.type AS module, COUNT(*) AS live_services, MIN(CASE WHEN h.nextduedate > '1000-01-01' THEN h.nextduedate END) AS first_renewal
+FROM tblservers s
+JOIN tblhosting h ON h.server = s.id
+WHERE s.disabled = 1 AND h.domainstatus IN ('Active', 'Suspended')
+GROUP BY s.id, s.name, s.type
+ORDER BY live_services DESC, s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/4-next-order-has-no-server.sql' AS query_file FROM (
+SELECT p.id AS product_id, p.name AS product, p.servertype AS module, p.hidden, p.autosetup,
+       CASE WHEN p.servergroup = 0 THEN 'no enabled default server for this module'
+            WHEN g.id IS NULL THEN CONCAT('server group ', p.servergroup, ' was deleted')
+            ELSE CONCAT('no enabled server of this module in group ', g.name) END AS problem
+FROM tblproducts p
+LEFT JOIN tblservergroups g ON g.id = p.servergroup
+WHERE p.retired = 0 AND p.servertype <> ''
+  AND (p.servergroup > 0 OR EXISTS (SELECT 1 FROM tblservers t WHERE t.type = p.servertype))
+  AND NOT EXISTS (
+    SELECT 1 FROM tblservers s
+    LEFT JOIN tblservergroupsrel r ON r.serverid = s.id AND r.groupid = g.id
+    WHERE s.type = p.servertype AND s.disabled = 0
+      AND ((p.servergroup = 0 AND s.active = 1) OR r.id IS NOT NULL)
+  )
+ORDER BY p.hidden, p.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/5-server-is-full.sql' AS query_file FROM (
+SELECT s.id AS server_id, s.name AS server, s.type AS module, COUNT(*) AS live_services, s.maxaccounts AS maximum,
+       (SELECT COUNT(*) FROM tblservers o WHERE o.type = s.type AND o.disabled = 0 AND o.id <> s.id) AS other_servers
+FROM tblservers s
+JOIN tblhosting h ON h.server = s.id
+WHERE s.disabled = 0 AND s.maxaccounts > 0 AND h.domainstatus IN ('Active', 'Suspended')
+GROUP BY s.id, s.name, s.type, s.maxaccounts
+HAVING COUNT(*) >= s.maxaccounts
+ORDER BY COUNT(*) - s.maxaccounts DESC, s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'wrong-server/6-two-services-one-account.sql' AS query_file FROM (
+SELECT s.name AS server, h.username, COUNT(*) AS live_services, COUNT(DISTINCT h.userid) AS clients,
+       GROUP_CONCAT(h.id ORDER BY h.id SEPARATOR ', ') AS service_ids, MIN(h.domain) AS one_domain, MAX(h.domain) AS other_domain
+FROM tblhosting h
+JOIN tblservers s ON s.id = h.server
+JOIN tblproducts p ON p.id = h.packageid
+WHERE h.domainstatus IN ('Active', 'Suspended') AND h.username <> '' AND p.servertype <> ''
+GROUP BY s.id, s.name, h.username
+HAVING COUNT(*) > 1
+ORDER BY clients DESC, s.id, h.username
+) AS q
 ) AS summary
 ORDER BY rows_found = 0, query_file;

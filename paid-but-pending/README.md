@@ -39,6 +39,7 @@ For add-ons, `NULL` means a custom add-on typed on the service, with no predefin
 
 - Clients suspended after they paid: [paid-but-suspended](../paid-but-suspended/)
 - Upgrades paid and never applied: [upgrades-not-applied](../upgrades-not-applied/)
+- Services with no server, and plans whose next order has nowhere to go: [wrong-server](../wrong-server/)
 - Renewals paid and never done at the registrar: [domain-not-renewed](../domain-not-renewed/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, for the other billing checks: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs inside the WHMCS admin and shows how many records each check finds. It does not include these four queries.
