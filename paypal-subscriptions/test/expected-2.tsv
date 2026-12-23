@@ -1,0 +1,6 @@
+kind	item_id	client_id	name	status	amount	paymentmethod	subscriptionid	last_paypal_payment
+addon	2	3	Extra IP	Active	2.00	stripe	I-CCC3	2026-01-15
+domain	4	3	grace.example	Grace	11.00	stripe	I-LLL2	2026-01-15
+service	4	3	nowcard.example	Active	30.00	stripe	I-CCC3	2026-01-15
+service	12	3	pendingcard.example	Pending	30.00	banktransfer	S-GGG7	2026-01-15
+addon	5	8	Backup	Active	4.00	stripe	I-NNN4	NULL

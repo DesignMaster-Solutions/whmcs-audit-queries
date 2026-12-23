@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Loads each folder's synthetic fixture into a throwaway MySQL database and diffs every query against its expected output.
-# Usage: ./test.sh            (MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh to point elsewhere)
+# Usage: ./test.sh [folder]   (MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh to point elsewhere)
 set -euo pipefail
 cd "$(dirname "$0")"
-MYSQL=${MYSQL:-"mysql -u root"}
+export MYSQL=${MYSQL:-"mysql -u root"}
 fail=0
 # A query that only lists rows under another setting gets test/before-N.sql, undone when the session closes.
 before() { if [ -f "$dir/test/before-$1.sql" ]; then echo "START TRANSACTION;"; cat "$dir/test/before-$1.sql"; fi; }
-for dir in */; do
-  dir=${dir%/}; [ -f "$dir/test/fixture.sql" ] || continue
+test_folder() {
+  dir=${1%/}
   db="waq_test_${dir//-/_}"
   $MYSQL -e "DROP DATABASE IF EXISTS $db; CREATE DATABASE $db;"
   $MYSQL "$db" < "$dir/test/fixture.sql"
@@ -33,7 +33,11 @@ for dir in */; do
     done
   fi
   $MYSQL -e "DROP DATABASE $db;"
-done
+}
+if [ $# -gt 0 ]; then test_folder "$1"; exit $fail; fi
+# Each folder has its own database, so six run at a time; each one prints its lines together.
+for f in */test/fixture.sql; do echo "${f%%/*}"; done |
+  xargs -P 6 -n 1 bash -c 'out=$(./test.sh "$1" 2>&1); rc=$?; printf "%s\n" "$out"; [ $rc -eq 0 ] || { echo "FAIL $1"; exit 1; }' _ || fail=1
 if ./build-start-here.sh | diff -u start-here.sql -; then echo "ok   start-here.sql"; else echo "FAIL start-here.sql is out of date: ./build-start-here.sh > start-here.sql"; fail=1; fi
 # Issue forms: valid YAML with the keys GitHub needs, and every form the README links to exists.
 for f in .github/ISSUE_TEMPLATE/*.yml; do

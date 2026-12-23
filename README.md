@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 109 checks
+## Start here: one paste, 114 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +22,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 37 of the 109 checks had rows on one, 20 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 37 of the 114 checks had rows on one, 21 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -54,6 +54,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [paid-but-pending](paid-but-pending/) | Services, add-ons and domains the client paid for that never left Pending, and the setup or registrar error behind each one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
 | [paid-without-payment](paid-without-payment/) | Invoices whose status does not match the money: marked Paid with no payment, closed by a credit note, refunded and still Paid, cancelled or open after the client paid |
+| [paypal-subscriptions](paypal-subscriptions/) | PayPal subscriptions that outlived the service: still stored on closed items, left behind after a switch to card, payments with no invoice, old amount after a price change, stopped without anyone noticing |
 | [tax-not-charged](tax-not-charged/) | Why invoices go out without tax: the switch, rules that never match, two rules for one place, paid items with Apply Tax off |
 | [unbilled-services](unbilled-services/) | Active services, add-ons and domains WHMCS never invoices: no open invoice, empty or far-off due date, add-ons whose service was deleted |
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
@@ -71,6 +72,7 @@ Chasing a problem none of these catches? [Request a check](https://github.com/De
 
 ```sh
 ./test.sh                                        # local MySQL as root
+./test.sh late-fees                              # one folder
 MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh
 ```
 

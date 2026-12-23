@@ -1,0 +1,10 @@
+kind	item_id	client_id	name	status	amount	paymentmethod	subscriptionid	open_items_on_it	last_paypal_payment
+addon	1	2	Backup	Cancelled	4.00	paypalcheckout	I-BBB2	2	2026-06-01
+service	1	1	cancelled.example	Cancelled	10.00	stripe	I-AAA1	0	2026-05-01
+domain	1	7	expired.example	Expired	11.00	stripe	I-JJJ9	0	2026-04-01
+domain	2	7	transferred.example	Transferred Away	11.00	stripe	I-KKK1	0	2026-04-01
+domain	5	7	done.example	Completed	11.00	stripe	I-MMM3	0	2026-04-01
+addon	4	6	Old seat	Terminated	2.00	stripe	I-HHH8	0	2026-03-15
+addon	6	6	Seat	Fraud	2.00	stripe	I-PPP5	0	2026-03-15
+service	11	5	closedowing.example	Fraud	40.00	paypal	I-FFF6	0	2025-11-01
+service	8	9	terminated.example	Terminated	12.00	2checkout	9093000001	0	NULL

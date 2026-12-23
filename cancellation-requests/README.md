@@ -26,6 +26,7 @@ When a service has more than one request, only the newest counts. Query 1 leaves
 
 ## Related
 
+- PayPal still charging after the service was closed: [paypal-subscriptions](../paypal-subscriptions/)
 - Overdue accounts never removed from the server: [not-terminated](../not-terminated/)
 - Services WHMCS never invoices for other reasons: [unbilled-services](../unbilled-services/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

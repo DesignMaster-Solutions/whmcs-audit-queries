@@ -1384,6 +1384,108 @@ HAVING received >= i.total + billed_later - 0.01
 ORDER BY i.duedate, i.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/1-closed-but-subscription-stored.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.amount, x.paymentmethod, x.subscriptionid,
+       COALESCE(o.open_items, 0) AS open_items_on_it, p.last_paypal_payment
+FROM (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, amount, paymentmethod, subscriptionid FROM tblhosting
+  UNION ALL
+  SELECT 'addon', h.id, h.userid, COALESCE(NULLIF(h.name, ''), d.name), h.status, h.recurring, h.paymentmethod, h.subscriptionid
+  FROM tblhostingaddons h LEFT JOIN tbladdons d ON d.id = h.addonid
+  UNION ALL
+  SELECT 'domain', id, userid, domain, status, recurringamount, paymentmethod, subscriptionid FROM tbldomains
+) x
+LEFT JOIN (
+  SELECT subscriptionid, COUNT(*) AS open_items FROM (
+    SELECT subscriptionid, domainstatus AS status FROM tblhosting
+    UNION ALL SELECT subscriptionid, status FROM tblhostingaddons
+    UNION ALL SELECT subscriptionid, status FROM tbldomains
+  ) s
+  WHERE status NOT IN ('Cancelled', 'Terminated', 'Fraud', 'Completed', 'Expired', 'Transferred Away')
+  GROUP BY subscriptionid
+) o ON o.subscriptionid = x.subscriptionid
+LEFT JOIN (
+  SELECT userid, DATE(MAX(date)) AS last_paypal_payment FROM tblaccounts
+  WHERE gateway LIKE '%paypal%' AND amountin > 0 GROUP BY userid
+) p ON p.userid = x.userid
+WHERE x.subscriptionid <> '' AND x.subscriptionid NOT LIKE '%.%' AND x.status IN ('Cancelled', 'Terminated', 'Fraud', 'Completed', 'Expired', 'Transferred Away')
+ORDER BY p.last_paypal_payment DESC, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/2-open-but-moved-to-another-gateway.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.amount, x.paymentmethod, x.subscriptionid, p.last_paypal_payment
+FROM (
+  SELECT 'service' AS kind, id AS item_id, userid, domain AS name, domainstatus AS status, amount, paymentmethod, subscriptionid FROM tblhosting
+  UNION ALL
+  SELECT 'addon', h.id, h.userid, COALESCE(NULLIF(h.name, ''), d.name), h.status, h.recurring, h.paymentmethod, h.subscriptionid
+  FROM tblhostingaddons h LEFT JOIN tbladdons d ON d.id = h.addonid
+  UNION ALL
+  SELECT 'domain', id, userid, domain, status, recurringamount, paymentmethod, subscriptionid FROM tbldomains
+) x
+LEFT JOIN (
+  SELECT userid, DATE(MAX(date)) AS last_paypal_payment FROM tblaccounts
+  WHERE gateway LIKE '%paypal%' AND amountin > 0 GROUP BY userid
+) p ON p.userid = x.userid
+WHERE (x.subscriptionid LIKE 'I-%' OR x.subscriptionid LIKE 'S-%')
+  AND x.paymentmethod NOT LIKE '%paypal%'
+  AND x.status NOT IN ('Cancelled', 'Terminated', 'Fraud', 'Completed', 'Expired', 'Transferred Away')
+ORDER BY p.last_paypal_payment DESC, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/3-paypal-payment-with-no-invoice.sql' AS query_file FROM (
+SELECT a.id AS transaction_id, a.userid AS client_id, DATE(a.date) AS paid_on, a.gateway, a.transid, a.amountin AS amount,
+       COALESCE(o.open_items, 0) AS open_items
+FROM tblaccounts a
+LEFT JOIN (
+  SELECT userid, COUNT(*) AS open_items FROM (
+    SELECT userid, domainstatus AS status FROM tblhosting
+    UNION ALL SELECT userid, status FROM tblhostingaddons
+    UNION ALL SELECT userid, status FROM tbldomains
+  ) s
+  WHERE status NOT IN ('Cancelled', 'Terminated', 'Fraud', 'Completed', 'Expired', 'Transferred Away')
+  GROUP BY userid
+) o ON o.userid = a.userid
+WHERE a.gateway LIKE '%paypal%' AND a.amountin > 0 AND a.invoiceid = 0
+ORDER BY a.date DESC, a.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/4-subscription-pays-less-than-the-invoice.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.duedate, i.total, p.paid, i.total - p.paid AS still_open, s.subscriptions
+FROM tblinvoices i
+JOIN (
+  SELECT ii.invoiceid, GROUP_CONCAT(DISTINCT h.subscriptionid ORDER BY h.subscriptionid SEPARATOR ', ') AS subscriptions
+  FROM tblinvoiceitems ii
+  JOIN tblhosting h ON h.id = ii.relid
+  WHERE ii.type = 'Hosting' AND h.subscriptionid <> ''
+  GROUP BY ii.invoiceid
+) s ON s.invoiceid = i.id
+JOIN (
+  SELECT invoiceid, SUM(amountin - amountout) AS paid FROM tblaccounts
+  WHERE gateway <> ''
+  GROUP BY invoiceid
+  HAVING SUM(gateway LIKE '%paypal%' AND amountin > 0) > 0
+) p ON p.invoiceid = i.id
+WHERE i.status = 'Unpaid' AND p.paid > 0 AND p.paid < i.total
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/5-overdue-although-subscribed.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, h.id AS service_id, h.userid AS client_id, h.domain, h.domainstatus, i.duedate,
+       DATEDIFF(CURDATE(), i.duedate) AS days_overdue, i.total, h.subscriptionid, p.last_paypal_payment
+FROM tblhosting h
+JOIN tblinvoiceitems ii ON ii.type = 'Hosting' AND ii.relid = h.id
+JOIN tblinvoices i ON i.id = ii.invoiceid
+LEFT JOIN (
+  SELECT userid, DATE(MAX(date)) AS last_paypal_payment FROM tblaccounts
+  WHERE gateway LIKE '%paypal%' AND amountin > 0 GROUP BY userid
+) p ON p.userid = h.userid
+WHERE h.subscriptionid <> '' AND h.paymentmethod LIKE '%paypal%'
+  AND h.domainstatus IN ('Active', 'Suspended')
+  AND i.status = 'Unpaid' AND i.duedate < CURDATE() - INTERVAL 3 DAY
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.amountin > 0)
+ORDER BY i.duedate, i.id, h.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'tax-not-charged/2-rules-that-never-add-anything.sql' AS query_file FROM (
 SELECT id, level, name, country, state, taxrate
 FROM tbltax
