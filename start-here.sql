@@ -649,6 +649,111 @@ GROUP BY kind, ii.relid, ii.duedate
 HAVING COUNT(DISTINCT i.id) > 1 AND SUM(i.status <> 'Paid') > 0
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/1-email-switched-off.sql' AS query_file FROM (
+SELECT x.switched_off, x.where_to_fix
+FROM (
+  SELECT 1 AS position, 'Disable Email Sending is on: nothing is sent' AS switched_off, 'General Settings > Mail' AS where_to_fix
+  FROM tblconfiguration WHERE setting = 'DisableEmailSending' AND value NOT IN ('', '0', 'off')
+  UNION ALL
+  SELECT 2, 'Payment Reminder Emails is off', 'Automation Settings > Billing Settings'
+  FROM tblconfiguration WHERE setting = 'SendReminder' AND value <> 'on'
+  UNION ALL
+  SELECT 3, 'Invoice Unpaid Reminder is 0 or empty', 'Automation Settings > Billing Settings'
+  FROM tblconfiguration WHERE setting = 'SendInvoiceReminderDays' AND value IN ('', '0')
+  UNION ALL
+  SELECT 4, 'All three overdue notices are 0 or empty', 'Automation Settings > Billing Settings'
+  FROM (SELECT COUNT(*) AS notices_on FROM tblconfiguration
+        WHERE setting IN ('SendFirstOverdueInvoiceReminder', 'SendSecondOverdueInvoiceReminder', 'SendThirdOverdueInvoiceReminder')
+          AND value NOT IN ('', '0')) o
+  WHERE o.notices_on = 0
+  UNION ALL
+  SELECT 5, CONCAT('Template disabled: ', name), 'System Settings > Email Templates'
+  FROM tblemailtemplates WHERE type = 'invoice' AND disabled = 1 AND COALESCE(language, '') = ''
+) x
+ORDER BY x.position, x.switched_off
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/2-client-opted-out.sql' AS query_file FROM (
+SELECT x.client_id, x.invoice_emails, x.overdue_notices, COUNT(*) AS open_invoices, MIN(i.duedate) AS oldest_due_date
+FROM (
+  SELECT c.id AS client_id,
+         CASE WHEN (REPLACE(REPLACE(c.email_preferences, '"', ''), ' ', '') LIKE '%invoice:0%'
+                 OR REPLACE(REPLACE(c.email_preferences, '"', ''), ' ', '') LIKE '%invoice:false%')
+               AND NOT EXISTS (SELECT 1 FROM tblcontacts t WHERE t.userid = c.id AND t.invoiceemails = 1)
+              THEN 'off' ELSE 'on' END AS invoice_emails,
+         CASE WHEN c.overideduenotices = 1 THEN 'off' ELSE 'on' END AS overdue_notices
+  FROM tblclients c
+) x
+JOIN tblinvoices i ON i.userid = x.client_id AND i.status IN ('Unpaid', 'Overdue', 'Payment Pending') AND i.total > 0
+WHERE x.invoice_emails = 'off' OR x.overdue_notices = 'off'
+GROUP BY x.client_id, x.invoice_emails, x.overdue_notices
+ORDER BY oldest_due_date, x.client_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/3-open-invoice-never-emailed.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.date AS invoice_date, i.duedate, i.total, i.paymentmethod,
+       (SELECT COUNT(*) FROM tblemails e WHERE e.userid = i.userid AND e.date >= i.date) AS other_emails_since
+FROM tblinvoices i
+WHERE i.status IN ('Unpaid', 'Overdue', 'Payment Pending') AND i.total > 0
+  AND i.date < CURDATE()
+  AND i.date >= (SELECT DATE(MIN(date)) FROM tblemails)
+  AND NOT EXISTS (
+    SELECT 1 FROM tblemails e
+    WHERE e.userid = i.userid AND e.date >= i.date
+      AND (CONCAT_WS(' ', e.subject, e.message) REGEXP CONCAT('(^|[^0-9])', i.id, '([^0-9]|$)')
+           OR (i.invoicenum <> '' AND LOCATE(i.invoicenum, CONCAT_WS(' ', e.subject, e.message)) > 0))
+  )
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/4-overdue-without-a-notice.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.duedate, i.total, i.paymentmethod, s.first_notice_days
+FROM tblinvoices i
+JOIN tblclients c ON c.id = i.userid AND c.overideduenotices = 0
+JOIN (
+  SELECT MIN(CAST(value AS SIGNED)) AS first_notice_days FROM tblconfiguration
+  WHERE setting IN ('SendFirstOverdueInvoiceReminder', 'SendSecondOverdueInvoiceReminder', 'SendThirdOverdueInvoiceReminder')
+    AND value NOT IN ('', '0')
+) s ON DATEDIFF(CURDATE(), i.duedate) > s.first_notice_days + 1
+WHERE i.status IN ('Unpaid', 'Overdue') AND i.total > 0
+  AND i.duedate >= (SELECT DATE(MIN(date)) FROM tblemails)
+  AND NOT EXISTS (
+    SELECT 1 FROM tblemails e
+    WHERE e.userid = i.userid AND e.date >= i.duedate
+      AND (CONCAT_WS(' ', e.subject, e.message) REGEXP CONCAT('(^|[^0-9])', i.id, '([^0-9]|$)')
+           OR (i.invoicenum <> '' AND LOCATE(i.invoicenum, CONCAT_WS(' ', e.subject, e.message)) > 0))
+  )
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/5-send-errors.sql' AS query_file FROM (
+SELECT LEFT(description, 160) AS log_line, COUNT(*) AS times, COUNT(DISTINCT NULLIF(userid, 0)) AS clients,
+       MIN(date) AS first_seen, MAX(date) AS last_seen
+FROM tblactivitylog
+WHERE description NOT LIKE 'Email Sent to %'
+  AND (description LIKE '%Email%Send%Aborted%'
+    OR description LIKE '%Email Sending Failed%'
+    OR description LIKE '%No recipients provided%'
+    OR description LIKE '%following recipients failed%'
+    OR description LIKE '%Message Body Empty%'
+    OR description LIKE '%Could not instantiate mail function%'
+    OR description LIKE '%SMTP connect() failed%'
+    OR description LIKE '%Could not connect to SMTP host%'
+    OR description LIKE '%Could not authenticate%'
+    OR description LIKE '%Sender verify failed%')
+GROUP BY LEFT(description, 160)
+ORDER BY last_seen DESC, log_line
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'emails-not-sent/6-mass-mail-not-delivered.sql' AS query_file FROM (
+SELECT campaign_id, subject, COUNT(DISTINCT userid) AS clients, SUM(failed = 1) AS gave_up, SUM(failed = 0) AS still_waiting,
+       MIN(created_at) AS queued_on, MAX(retry_count) AS most_retries
+FROM tblemails
+WHERE failed = 1 OR (pending = 1 AND created_at < NOW() - INTERVAL 1 DAY)
+GROUP BY campaign_id, subject
+ORDER BY queued_on DESC, campaign_id, subject
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'fake-signups/1-one-mailbox-many-names.sql' AS query_file FROM (
 SELECT CONCAT(IF(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1) = 'gmail.com',
                  REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '.', ''),

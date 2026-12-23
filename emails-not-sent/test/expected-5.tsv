@@ -1,0 +1,12 @@
+log_line	times	clients	first_seen	last_seen
+Email Sending Aborted by Hook (Subject: Customer Invoice)	3	2	2025-05-01 09:00:00	2025-05-04 09:00:00
+Email sending aborted by configuration	1	0	2025-05-02 09:00:00	2025-05-02 09:00:00
+Email Sending Failed - Unknown error	1	1	2025-05-01 08:00:00	2025-05-01 08:00:00
+No recipients provided for message	1	1	2025-05-01 07:00:00	2025-05-01 07:00:00
+The following recipients failed: a@example.con	1	1	2025-05-01 06:00:00	2025-05-01 06:00:00
+Message Body Empty	1	1	2025-05-01 05:00:00	2025-05-01 05:00:00
+Could not instantiate mail function.	1	1	2025-05-01 04:00:00	2025-05-01 04:00:00
+SMTP connect() failed.	1	1	2025-05-01 03:00:00	2025-05-01 03:00:00
+SMTP Error: Could not connect to SMTP host.	1	1	2025-05-01 02:00:00	2025-05-01 02:00:00
+SMTP Error: Could not authenticate.	1	1	2025-05-01 01:00:00	2025-05-01 01:00:00
+Sender verify failed	1	1	2025-05-01 00:30:00	2025-05-01 00:30:00

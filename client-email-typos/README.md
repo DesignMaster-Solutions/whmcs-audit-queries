@@ -25,6 +25,8 @@ On our Brazilian install query 1 returns nothing, because the profiles had been 
 
 A row in query 3 can also be a person who changed job or provider. Open both accounts, and read [../duplicate-clients](../duplicate-clients/) before you merge them: a merge cannot be undone.
 
+Address right and still no invoice? [../emails-not-sent](../emails-not-sent/) finds what WHMCS never sent.
+
 A client who never got the card expiry notice may also have no card left to charge: [../card-not-charged](../card-not-charged/) lists them.
 
 ## Test

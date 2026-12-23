@@ -1,0 +1,5 @@
+client_id	invoice_emails	overdue_notices	open_invoices	oldest_due_date
+1	off	on	2	2025-02-05
+8	off	on	1	2025-02-10
+3	off	off	1	2025-02-15
+6	on	off	2	2025-02-16

@@ -38,6 +38,7 @@ All five return nothing on our two live installs (WHMCS 9.1.2), where the cron r
 ## Related
 
 - The daily run started twice on the same day: [duplicate-invoices](../duplicate-invoices/)
+- The cron runs but clients get no invoice e-mail: [emails-not-sent](../emails-not-sent/)
 - Late invoices that never got a late fee: [late-fees](../late-fees/)
 - Overdue accounts never removed from the server: [not-terminated](../not-terminated/)
 - Services the cron could not suspend: [paid-but-suspended](../paid-but-suspended/)

@@ -22,6 +22,8 @@ The same invoice can show up in more than one query.
 - For query 4, correct the due date on the invoice if the client still owes it.
 - The client pays by card and still wants the service? See why it was not charged in [../card-not-charged](../card-not-charged/) before you cancel.
 
+Before you give up on a client, check that the invoice was ever sent: [../emails-not-sent](../emails-not-sent/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: closed, inactive and active clients, part-paid and credited invoices, invoices exactly 90 and 365 days late, plus paid and cancelled ones) and compares each query with `test/expected-N.sql`. The dates are relative to today, so the expected rows are SQL too.

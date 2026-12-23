@@ -1,0 +1,7 @@
+switched_off	where_to_fix
+Disable Email Sending is on: nothing is sent	General Settings > Mail
+Payment Reminder Emails is off	Automation Settings > Billing Settings
+Invoice Unpaid Reminder is 0 or empty	Automation Settings > Billing Settings
+All three overdue notices are 0 or empty	Automation Settings > Billing Settings
+Template disabled: First Invoice Overdue Notice	System Settings > Email Templates
+Template disabled: Invoice Created	System Settings > Email Templates

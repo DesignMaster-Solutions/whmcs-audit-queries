@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 97 checks
+## Start here: one paste, 103 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +22,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 31 of the 97 checks had rows on one, 18 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 33 of the 103 checks had rows on one, 20 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -42,6 +42,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [domain-not-renewed](domain-not-renewed/) | Domains whose renewal the client paid and that never renewed, the registrar error behind each one, and domains that expire before their next invoice |
 | [domain-renewal-price](domain-renewal-price/) | Domains still renewing at an old price, renewals or registrations at 0.00, extensions that cannot be renewed, swapped prices, free transfers |
 | [duplicate-invoices](duplicate-invoices/) | Why the second invoice appeared: daily tasks run twice, blank open invoices, service, add-on or domain dates moved with an invoice open |
+| [emails-not-sent](emails-not-sent/) | Why a client never got the invoice: e-mail switched off, client opted out, open invoices no e-mail mentions, send errors, mass mail WHMCS gave up on |
 | [fake-signups](fake-signups/) | One mailbox behind many client names, signup bursts from one IP, days of declined cards, and whether those accounts ever paid |
 | [free-billing-cycles](free-billing-cycles/) | Products and add-ons with a billing cycle priced at 0.00, per currency, hidden ones included |
 | [free-domain-renewals](free-domain-renewals/) | Free domains no active plan covers any more: you pay the registrar for nothing, or the domain expires because WHMCS skips the renewal |
