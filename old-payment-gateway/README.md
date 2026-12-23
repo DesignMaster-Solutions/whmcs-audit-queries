@@ -35,9 +35,9 @@ When WHMCS moves a subscription, PayPal may e-mail the client that it was cancel
 
 ## What it found on our own installs
 
-- One of the two: 18 clients whose profile still names one of two gateways removed long ago, 14 of them with something open, and one saved card on a removed gateway with nothing else on file. Every invoice those 18 clients have is on a working gateway, so nobody was stopped from paying.
+- One of the two: 18 clients whose profile still names one of two gateways that are gone, 14 of them with something open, and one saved card on a removed gateway with nothing else on file. Every invoice those 18 clients have is on a working gateway, so nobody was stopped from paying.
 - The other: nothing.
-- Queries 1, 2, 5 and 6 found nothing on either, because neither takes PayPal. They have only been seen finding rows on the synthetic data. If one lists something wrong on yours, [tell us](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
+- Queries 1, 2, 5 and 6 found nothing on either (neither install takes PayPal), so they have only been seen finding rows on the synthetic data. If one lists something wrong on yours, [tell us](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
 
 ## Test
 
