@@ -1,0 +1,6 @@
+client_id	invoice_id	invoice_status	credited	applied	balance_now	not_applied
+5	501	Unpaid	50.00	0.00	50.00	50.00
+10	506	Deleted	25.00	0.00	25.00	25.00
+14	509	Deleted	30.00	10.00	90.00	20.00
+6	502	Paid	20.00	5.00	8.00	8.00
+15	510	Deleted	10.00	9.50	90.00	0.50

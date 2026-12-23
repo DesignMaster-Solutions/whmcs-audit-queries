@@ -23,13 +23,14 @@ INSERT INTO tblinvoices VALUES
  (203, 2, '2025-02-10', NULL,                  0, 100.00, 'Unpaid', 'stripe'),           -- nothing paid: healthy
  (204, 2, '2025-02-10', NULL,                  0, 100.00, 'Unpaid', 'stripe'),           -- paid 50, more than the fee left: healthy
  (205, 2, '2025-02-10', NULL,                  0, 100.00, 'Unpaid', 'stripe'),           -- paid with the fee, still open: healthy here
- (206, 2, '2025-02-12', NULL,                  60.00, 100.00, 'Unpaid', 'stripe'),       -- 60 of credit and 40 paid, fee left: query 2
+ (206, 2, '2025-02-12', NULL,                  60.00, 40.00, 'Unpaid', 'stripe'),        -- 60 of credit already off the total and 40 paid, fee left: query 2
  (207, 2, '2025-02-10', NULL,                  0, 5.00, 'Unpaid', 'stripe'),             -- nothing paid, total under the fee: healthy
  (301, 3, '2025-03-10', '2025-03-20 09:00:00', 0, 100.00, 'Paid', 'paypal'),             -- paid without the fee: query 3
  (302, 3, '2025-03-10', '2025-03-20 09:00:00', 0, 100.00, 'Paid', 'paypal'),             -- fee waived by a credit note: healthy
  (303, 3, '2025-03-10', '2025-03-20 09:00:00', 0, 100.00, 'Paid', 'paypal'),             -- paid with the fee, fee refunded: healthy
  (304, 3, '2025-03-10', '1970-01-01 00:00:00', 0, 100.00, 'Paid', 'paypal'),             -- part of the fee missing, no paid date: query 3
  (305, 3, '2025-03-10', '2025-03-20 09:00:00', 0, 100.00, 'Paid', 'paypal'),             -- no late fee, 10 short: healthy here
+ (307, 3, '2025-03-10', '2025-03-20 09:00:00', 60.00, 40.00, 'Paid', 'paypal'),          -- 60 of credit already off the total and 40 paid, no fee: query 3
  (306, 3, '2025-03-10', '2025-03-20 09:00:00', 0, 100.00, 'Paid', 'paypal'),             -- one cent short: healthy
  (401, 4, '2025-04-10', '2025-04-20 09:00:00', 0, 110.00, 'Paid', 'stripe'),             -- old fee line plus a WHMCS 9 note: query 4
  (402, 4, '2025-04-10', '2025-04-20 09:00:00', 0, 115.00, 'Paid', 'stripe'),             -- two fee lines: query 4
@@ -91,6 +92,7 @@ INSERT INTO tblaccounts (invoiceid, gateway, date, description, amountin, amount
  (304, '', '2025-03-15 09:00:00', 'Applied Debit Note for Late Fees', 0, 10.00),
  (304, 'paypal', '2025-03-20 09:00:00', 'Invoice Payment', 107.00, 0),
  (305, 'paypal', '2025-03-20 09:00:00', 'Invoice Payment', 90.00, 0),
+ (307, '', '2025-03-15 09:00:00', 'Applied Debit Note for Late Fees', 0, 10.00), (307, 'paypal', '2025-03-20 09:00:00', 'Invoice Payment', 40.00, 0),
  (306, '', '2025-03-15 09:00:00', 'Applied Debit Note for Late Fees', 0, 10.00),
  (306, 'paypal', '2025-03-20 09:00:00', 'Invoice Payment', 109.99, 0),
  (401, '', '2025-04-16 09:00:00', 'Applied Debit Note for Late Fees', 0, 11.00),

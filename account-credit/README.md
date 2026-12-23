@@ -14,7 +14,8 @@ Client credit is money WHMCS owes the client. It goes wrong in three quiet ways:
 - Query 1: open the invoice and use Apply Credit (Options tab), or let the client click Apply Credit in the client area. Do not mark it Paid by hand: that skips the credit log and the balance stays.
 - Query 2: confirm in the gateway that there was one real payment. If so, the extra credit is not owed. Remove it on the client with Billing > Credit > Remove Credit and write the invoice number in the description, so the log explains it. If the client paid twice for real, the credit is theirs: leave it or refund it in the gateway.
 - Query 3: before fixing the number, ask where it came from. If the client is owed the balance, add one log line for the difference (Add Credit / Remove Credit changes the balance too, so adjust in two steps or note it). If not, remove the extra. Either way the log should explain the balance afterwards.
-- Partial payments, refunds (`amountout`) and payments with credit itself (gateway `credit`) are counted the way WHMCS counts them.
+- Partial payments, refunds (`amountout`) and payments with credit itself (gateway `credit`) are counted the way WHMCS counts them. In query 1 so are the credit and late fee notes of WHMCS 9; before December 23, 2026 it ignored them and could miss an invoice with credit already on it.
+- Credit from a mass payment that never reached the invoice: [mass-payment](../mass-payment/).
 
 ## Test
 

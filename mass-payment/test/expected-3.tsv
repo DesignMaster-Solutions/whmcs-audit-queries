@@ -1,0 +1,6 @@
+invoice_id	client_id	status	duedate	mass_invoice	mass_paid_on	paid_for_it	owes_now
+307	14	Unpaid	2026-04-10	944	2026-04-20 10:00:00	11.00	11.00
+301	4	Unpaid	2026-04-10	940	2026-04-12 10:00:00	100.00	100.00
+302	4	Overdue	2026-04-10	940	2026-04-12 10:00:00	100.00	10.00
+303	4	Payment Pending	2026-04-10	940	2026-04-12 10:00:00	100.00	10.00
+304	4	Collections	2026-04-10	941	NULL	20.00	20.00

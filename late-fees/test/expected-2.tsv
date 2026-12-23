@@ -1,4 +1,4 @@
 invoice_id	client_id	status	duedate	total	late_fee	still_owed
 202	2	Overdue	2025-02-09	110.00	10.00	6.00
 201	2	Unpaid	2025-02-10	100.00	10.00	10.00
-206	2	Unpaid	2025-02-12	100.00	10.00	10.00
+206	2	Unpaid	2025-02-12	40.00	10.00	10.00

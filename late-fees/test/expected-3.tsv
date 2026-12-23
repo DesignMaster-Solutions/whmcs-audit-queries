@@ -1,3 +1,4 @@
 invoice_id	client_id	marked_paid_on	paymentmethod	total	late_fee	still_owed
+307	3	2025-03-20 09:00:00	paypal	40.00	10.00	10.00
 304	3	NULL	paypal	100.00	10.00	3.00
 301	3	2025-03-20 09:00:00	paypal	100.00	10.00	10.00

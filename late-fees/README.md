@@ -43,6 +43,7 @@ Two live installs, both on WHMCS 9.1:
 - A fee older than WHMCS 9 has no date of its own, so query 1 only lists it when the invoice was paid by the due date.
 - Query 2 does not list an invoice nobody paid. Those are in [unpaid-never-paid](../unpaid-never-paid/).
 - Query 3 leaves out invoices with a refund, because giving the fee back looks the same.
+- Until December 23, 2026 queries 2 and 3 took credit off twice on invoices from WHMCS 8 or older and missed them. If you ran them before that, run them again.
 - No query checks whether the amount of the fee is right.
 - Late fees added by a third-party module may use another line type or text and are not seen.
 

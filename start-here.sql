@@ -8,7 +8,7 @@ FROM (
   SELECT b.*, SUM(balance) OVER (PARTITION BY client_id ORDER BY duedate, invoice_id) AS credit_used
   FROM (
     SELECT i.userid AS client_id, i.id AS invoice_id, i.duedate, c.credit,
-           i.total - COALESCE(SUM(IF(a.gateway NOT IN ('', 'credit'), a.amountin - a.amountout, 0)), 0) AS balance
+           i.total - COALESCE(SUM(IF(a.gateway <> 'credit', a.amountin - a.amountout, 0)), 0) AS balance
     FROM tblinvoices i
     JOIN tblclients c ON c.id = i.userid
     LEFT JOIN tblaccounts a ON a.invoiceid = i.id
@@ -1296,7 +1296,7 @@ ORDER BY i.id DESC
 UNION ALL
 SELECT COUNT(*) AS rows_found, 'late-fees/2-open-only-because-of-the-fee.sql' AS query_file FROM (
 SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total, f.fee AS late_fee,
-       i.total - i.credit - m.net AS still_owed
+       i.total - m.net AS still_owed
 FROM tblinvoices i
 JOIN (
   SELECT x.invoiceid, COUNT(*) AS fees, SUM(x.amount) AS fee
@@ -1314,14 +1314,14 @@ JOIN (
   GROUP BY invoiceid
 ) m ON m.invoiceid = i.id
 WHERE i.status IN ('Unpaid', 'Overdue', 'Payment Pending', 'Collections')
-  AND i.total - i.credit - m.net > 0.01
-  AND i.total - i.credit - m.net <= f.fee + 0.01
+  AND i.total - m.net > 0.01
+  AND i.total - m.net <= f.fee + 0.01
 ORDER BY i.duedate, i.id
 ) AS q
 UNION ALL
 SELECT COUNT(*) AS rows_found, 'late-fees/3-paid-but-fee-not-collected.sql' AS query_file FROM (
 SELECT i.id AS invoice_id, i.userid AS client_id, CASE WHEN i.datepaid > '1971-01-01' THEN i.datepaid END AS marked_paid_on, i.paymentmethod, i.total, f.fee AS late_fee,
-       i.total - i.credit - m.net AS still_owed
+       i.total - m.net AS still_owed
 FROM tblinvoices i
 JOIN (
   SELECT x.invoiceid, COUNT(*) AS fees, SUM(x.amount) AS fee
@@ -1340,8 +1340,8 @@ JOIN (
   GROUP BY invoiceid
 ) m ON m.invoiceid = i.id
 WHERE i.status = 'Paid' AND m.refunded = 0
-  AND i.total - i.credit - m.net > 0.01
-  AND i.total - i.credit - m.net <= f.fee + 0.01
+  AND i.total - m.net > 0.01
+  AND i.total - m.net <= f.fee + 0.01
 ORDER BY i.id DESC
 ) AS q
 UNION ALL
@@ -1380,6 +1380,103 @@ WHERE i.status IN ('Unpaid', 'Overdue', 'Paid') AND i.total > 0
   AND NOT EXISTS (SELECT 1 FROM tblinvoiceitems l WHERE l.invoiceid = i.id AND l.type IN ('LateFee', 'AddFunds', 'Invoice'))
   AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.gateway = '' AND a.description LIKE '%Debit Note for Late Fees%')
 ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/1-original-paid-mass-still-open.sql' AS query_file FROM (
+SELECT m.id AS mass_invoice, m.userid AS client_id, m.status, m.date AS created, m.total,
+       SUM(CASE WHEN o.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections') THEN x.amount ELSE 0 END) AS still_owed,
+       GROUP_CONCAT(CONCAT('#', x.relid, ' ', COALESCE(o.status, 'Deleted')) ORDER BY x.relid SEPARATOR ', ') AS originals
+FROM tblinvoices m
+JOIN tblinvoiceitems x ON x.invoiceid = m.id AND x.type = 'Invoice'
+LEFT JOIN tblinvoices o ON o.id = x.relid
+WHERE m.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+GROUP BY m.id, m.userid, m.status, m.date, m.total
+HAVING SUM(CASE WHEN o.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections') THEN 0 ELSE 1 END) > 0
+ORDER BY m.date, m.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/2-one-invoice-on-several-open.sql' AS query_file FROM (
+SELECT o.id AS invoice_id, o.userid AS client_id, o.duedate, o.total,
+       COUNT(DISTINCT m.id) AS open_mass_invoices,
+       GROUP_CONCAT(DISTINCT m.id ORDER BY m.id SEPARATOR ', ') AS mass_invoices
+FROM tblinvoices o
+JOIN tblinvoiceitems x ON x.relid = o.id AND x.type = 'Invoice'
+JOIN tblinvoices m ON m.id = x.invoiceid
+WHERE o.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+  AND m.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+GROUP BY o.id, o.userid, o.duedate, o.total
+HAVING COUNT(DISTINCT m.id) > 1
+ORDER BY o.duedate, o.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/3-mass-paid-original-still-open.sql' AS query_file FROM (
+SELECT o.id AS invoice_id, o.userid AS client_id, o.status, o.duedate, m.id AS mass_invoice,
+       CASE WHEN m.datepaid > '1971-01-01' THEN m.datepaid END AS mass_paid_on, x.amount AS paid_for_it,
+       o.total - COALESCE((SELECT SUM(a.amountin - a.amountout) FROM tblaccounts a WHERE a.invoiceid = o.id), 0) AS owes_now
+FROM tblinvoices m
+JOIN tblinvoiceitems x ON x.invoiceid = m.id AND x.type = 'Invoice'
+JOIN tblinvoices o ON o.id = x.relid
+WHERE m.status = 'Paid'
+  AND o.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+ORDER BY m.datepaid DESC, o.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/4-original-paid-twice.sql' AS query_file FROM (
+SELECT o.id AS invoice_id, o.userid AS client_id, o.subtotal + o.tax + o.tax2 + COALESCE(d.late_fees, 0) AS worth,
+       COALESCE(d.direct, 0) AS paid_directly, p.by_mass AS paid_by_mass,
+       COALESCE(d.direct, 0) + p.by_mass - (o.subtotal + o.tax + o.tax2 + COALESCE(d.late_fees, 0)) AS extra, p.mass_invoices
+FROM (
+  SELECT x.relid, SUM(x.amount) AS by_mass, GROUP_CONCAT(DISTINCT m.id ORDER BY m.id SEPARATOR ', ') AS mass_invoices
+  FROM tblinvoices m
+  JOIN tblinvoiceitems x ON x.invoiceid = m.id AND x.type = 'Invoice'
+  WHERE m.status = 'Paid'
+    AND NOT EXISTS (SELECT 1 FROM tblaccounts r WHERE r.invoiceid = m.id AND r.gateway <> '' AND r.amountout > 0)
+  GROUP BY x.relid
+) AS p
+JOIN tblinvoices o ON o.id = p.relid
+LEFT JOIN (
+  SELECT invoiceid,
+         SUM(CASE WHEN description LIKE 'Applied % Note%' THEN 0 ELSE amountin - amountout END) AS direct,
+         SUM(CASE WHEN description LIKE 'Applied Debit Note%' AND description NOT LIKE '%Overpayment%' THEN amountout ELSE 0 END) AS late_fees
+  FROM tblaccounts
+  GROUP BY invoiceid
+) AS d ON d.invoiceid = o.id
+WHERE COALESCE(d.direct, 0) + p.by_mass - (o.subtotal + o.tax + o.tax2 + COALESCE(d.late_fees, 0)) > 0.01
+ORDER BY extra DESC, o.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/5-mass-credit-not-applied.sql' AS query_file FROM (
+SELECT s.client_id, s.invoice_id, COALESCE(i.status, 'Deleted') AS invoice_status, s.credited, s.applied, c.credit AS balance_now,
+       LEAST(s.credited - s.applied, c.credit) AS not_applied
+FROM (
+  SELECT clientid AS client_id, CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(description, '#', -1), ' ', 1) AS UNSIGNED) AS invoice_id,
+         SUM(CASE WHEN description LIKE 'Mass Invoice Payment Credit%' THEN amount ELSE 0 END) AS credited,
+         SUM(CASE WHEN description LIKE 'Mass Invoice Payment Credit%' THEN 0 ELSE -amount END) AS applied
+  FROM tblcredit
+  WHERE description LIKE 'Mass Invoice Payment Credit for Invoice #%'
+     OR description LIKE 'Credit Applied to Invoice #%'
+     OR description LIKE 'Fund Credit Note % for Invoice #%'
+  GROUP BY clientid, invoice_id
+) AS s
+JOIN tblclients c ON c.id = s.client_id
+LEFT JOIN tblinvoices i ON i.id = s.invoice_id
+WHERE LEAST(s.credited - s.applied, c.credit) > 0.01
+ORDER BY not_applied DESC, s.invoice_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mass-payment/6-amount-out-of-date.sql' AS query_file FROM (
+SELECT mass_invoice, client_id, invoice_id, mass_says, owes_now, owes_now - mass_says AS difference
+FROM (
+  SELECT m.id AS mass_invoice, m.userid AS client_id, o.id AS invoice_id, x.amount AS mass_says,
+         o.total - COALESCE((SELECT SUM(a.amountin - a.amountout) FROM tblaccounts a WHERE a.invoiceid = o.id), 0) AS owes_now
+  FROM tblinvoices m
+  JOIN tblinvoiceitems x ON x.invoiceid = m.id AND x.type = 'Invoice'
+  JOIN tblinvoices o ON o.id = x.relid
+  WHERE m.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+    AND o.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+) AS b
+WHERE ABS(owes_now - mass_says) > 0.01
+ORDER BY mass_invoice, invoice_id
 ) AS q
 UNION ALL
 SELECT COUNT(*) AS rows_found, 'not-terminated/1-termination-keeps-failing.sql' AS query_file FROM (

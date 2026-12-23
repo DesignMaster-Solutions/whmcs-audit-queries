@@ -20,6 +20,7 @@ The same invoice can show up in more than one query.
 - To let WHMCS do it from now on: Configuration > System Settings > Automation Settings, Billing Settings, turn on Enable Auto Cancellation and set Days Overdue. It still skips the part-paid ones, so run query 2 now and then.
 - The client left but the debt stands? Turn off Overdue Notices on the client's Profile tab.
 - For query 4, correct the due date on the invoice if the client still owes it.
+- The invoice only lists other invoices ("Invoice #101")? It is a Mass Payment leftover: see [../mass-payment](../mass-payment/) before you count it as debt.
 - The client pays by card and still wants the service? See why it was not charged in [../card-not-charged](../card-not-charged/) before you cancel.
 
 Before you give up on a client, check that the invoice was ever sent: [../emails-not-sent](../emails-not-sent/).

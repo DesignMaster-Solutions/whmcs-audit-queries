@@ -10,7 +10,7 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 161 checks
+## Start here: one paste, 167 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +22,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 43 of the 161 checks had rows on one, 28 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 44 of the 167 checks had rows on one, 29 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -52,6 +52,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
 | [invoice-numbers](invoice-numbers/) | The same invoice number on two invoices, numbers missing from the sequence, paid invoices with no number, a counter about to repeat |
 | [late-fees](late-fees/) | Late fees charged on the due date or twice, invoices left open only by the fee, fees that never came in, late invoices with no fee |
+| [mass-payment](mass-payment/) | Mass Payment leftovers: the extra invoice still open after the originals were paid, the same invoice on several, originals still unpaid or paid twice, credit that never reached the invoice |
 | [not-terminated](not-terminated/) | Overdue accounts WHMCS never removes from the server: termination that fails every day, never tried or turned off, closed in WHMCS but maybe still hosted, trials that never end |
 | [old-payment-gateway](old-payment-gateway/) | Invoices, renewals, client profiles and saved cards left on a payment gateway you removed, and clients still on PayPal Basic or PayPal Checkout, which stop in 2027 |
 | [old-price-clients](old-price-clients/) | Clients still billed at the old price after an increase: services and add-ons under today's price, grouped for the Bulk Pricing Updater |

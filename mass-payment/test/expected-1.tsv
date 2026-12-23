@@ -1,0 +1,5 @@
+mass_invoice	client_id	status	created	total	still_owed	originals
+904	1	Collections	2026-01-03	10.00	0.00	#101 Paid
+902	1	Payment Pending	2026-01-04	85.00	30.00	#103 Unpaid, #104 Cancelled, #105 Refunded
+903	1	Overdue	2026-01-04	99.00	51.00	#106 Payment Pending, #107 Overdue, #108 Collections, #199 Deleted
+901	1	Unpaid	2026-01-05	30.00	0.00	#101 Paid, #102 Paid
