@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 186 checks
+## Start here: one paste, 192 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -61,6 +61,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [old-payment-gateway](old-payment-gateway/) | Invoices, renewals, client profiles and saved cards left on a payment gateway you removed, and clients still on PayPal Basic or PayPal Checkout, which stop in 2027 |
 | [old-price-clients](old-price-clients/) | Clients still billed at the old price after an increase: services and add-ons under today's price, grouped for the Bulk Pricing Updater |
 | [ordered-twice](ordered-twice/) | The same thing sold twice and billed twice: two plans, two domain records or two copies of an add-on for one site, an old plan never closed after a bigger one was ordered, a pending copy still asking for payment |
+| [overdue-not-suspended](overdue-not-suspended/) | Why an overdue client is still online: suspension off, refused by the server module, an override with no end date, an unpaid invoice the due date hides, an add-on nobody pays for |
 | [paid-but-pending](paid-but-pending/) | Services, add-ons and domains the client paid for that never left Pending, and the setup or registrar error behind each one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
 | [paid-without-payment](paid-without-payment/) | Invoices whose status does not match the money: marked Paid with no payment, closed by a credit note, refunded and still Paid, cancelled or open after the client paid |

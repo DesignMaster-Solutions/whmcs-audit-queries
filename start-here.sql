@@ -1972,6 +1972,88 @@ WHERE i.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
 ORDER BY i.duedate, i.id, c.pending_id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/1-suspension-is-off.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.amount, h.billingcycle, h.nextduedate,
+       DATEDIFF(CURDATE(), h.nextduedate) AS days_overdue
+FROM tblhosting h
+WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND h.nextduedate > '1000-01-01' AND DATEDIFF(CURDATE(), h.nextduedate) > 7
+  AND NOT EXISTS (SELECT 1 FROM tblconfiguration c WHERE c.setting = 'AutoSuspension' AND c.value = 'on')
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/2-past-suspension-days.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.nextduedate,
+       DATEDIFF(CURDATE(), h.nextduedate) AS days_overdue, s.days AS suspend_days, f.failures, DATE(l.date) AS last_failure,
+       SUBSTRING(l.description, LOCATE(' - Error: ', l.description) + 10) AS last_error
+FROM tblhosting h
+JOIN (
+  SELECT MAX(CASE WHEN setting = 'AutoSuspension' THEN value END) AS enabled,
+         CAST(COALESCE(MAX(CASE WHEN setting = 'AutoSuspensionDays' THEN value END), '0') AS SIGNED) AS days
+  FROM tblconfiguration
+  WHERE setting IN ('AutoSuspension', 'AutoSuspensionDays')
+) s ON s.enabled = 'on'
+LEFT JOIN (
+  SELECT CAST(SUBSTRING_INDEX(SUBSTRING(description, LOCATE(' ID: ', description) + 5), ' ', 1) AS UNSIGNED) AS service_id,
+         COUNT(*) AS failures, MAX(id) AS last_log
+  FROM tblactivitylog
+  WHERE description LIKE 'Module Suspend Failed - Service ID: %'
+  GROUP BY service_id
+) f ON f.service_id = h.id
+LEFT JOIN tblactivitylog l ON l.id = f.last_log
+WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND h.nextduedate > '1000-01-01' AND DATEDIFF(CURDATE(), h.nextduedate) > s.days + 1
+  AND NOT (h.overideautosuspend = 1 AND (h.overidesuspenduntil < '1000-01-01' OR h.overidesuspenduntil >= CURDATE()))
+ORDER BY h.nextduedate, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/3-override-with-no-end.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.amount, h.billingcycle, h.nextduedate,
+       CASE WHEN h.overidesuspenduntil > '1000-01-01' THEN h.overidesuspenduntil END AS do_not_suspend_until,
+       CASE WHEN h.nextduedate > '1000-01-01' AND h.nextduedate < CURDATE() THEN DATEDIFF(CURDATE(), h.nextduedate) END AS days_overdue
+FROM tblhosting h
+WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND h.overideautosuspend = 1
+  AND (h.overidesuspenduntil < '1000-01-01' OR h.overidesuspenduntil > CURDATE() + INTERVAL 90 DAY)
+ORDER BY days_overdue DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/4-extra-time-still-unpaid.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.nextduedate,
+       DATEDIFF(CURDATE(), h.nextduedate) AS days_overdue, h.overidesuspenduntil AS do_not_suspend_until
+FROM tblhosting h
+WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND h.overideautosuspend = 1 AND h.overidesuspenduntil >= CURDATE() AND h.overidesuspenduntil <= CURDATE() + INTERVAL 90 DAY
+  AND h.nextduedate > '1000-01-01'
+  AND DATEDIFF(CURDATE(), h.nextduedate) > (SELECT CAST(COALESCE(MAX(value), '0') AS SIGNED) FROM tblconfiguration WHERE setting = 'AutoSuspensionDays')
+ORDER BY h.overidesuspenduntil, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/5-unpaid-invoice-but-due-date-ahead.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.nextduedate AS service_next_due,
+       COUNT(DISTINCT i.id) AS late_invoices, MIN(i.id) AS first_invoice_id, MIN(i.duedate) AS oldest_due_date
+FROM tblhosting h
+JOIN tblinvoiceitems it ON it.type = 'Hosting' AND it.relid = h.id
+JOIN tblinvoices i ON i.id = it.invoiceid AND i.status = 'Unpaid'
+WHERE h.domainstatus = 'Active' AND h.nextduedate >= CURDATE()
+  AND i.duedate > '1000-01-01' AND i.duedate < CURDATE() - INTERVAL 7 DAY
+GROUP BY h.id, h.userid, h.domain, h.nextduedate
+ORDER BY oldest_due_date, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'overdue-not-suspended/6-addon-overdue-service-running.sql' AS query_file FROM (
+SELECT a.id AS addon_id, a.userid AS client_id, COALESCE(NULLIF(a.name, ''), d.name) AS addon, a.status AS addon_status,
+       a.recurring, a.nextduedate, DATEDIFF(CURDATE(), a.nextduedate) AS days_overdue,
+       h.id AS service_id, h.domain, d.suspendproduct AS suspend_parent
+FROM tblhostingaddons a
+JOIN tblhosting h ON h.id = a.hostingid AND h.domainstatus = 'Active'
+LEFT JOIN tbladdons d ON d.id = a.addonid
+WHERE a.status IN ('Active', 'Suspended') AND a.billingcycle NOT IN ('Free Account', 'Free', 'One Time')
+  AND a.nextduedate > '1000-01-01' AND DATEDIFF(CURDATE(), a.nextduedate) > 7
+  AND (h.nextduedate >= CURDATE() OR h.billingcycle IN ('Free Account', 'One Time'))
+ORDER BY a.nextduedate, a.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'paid-but-pending/1-service-paid-still-pending.sql' AS query_file FROM (
 SELECT h.id, h.userid, h.domain, p.name AS product, p.autosetup AS setup_rule,
        h.orderid AS order_id, o.status AS order_status, MIN(i.id) AS invoice_id, MIN(i.datepaid) AS paid_on
