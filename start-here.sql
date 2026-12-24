@@ -3251,6 +3251,122 @@ WHERE u.status = 'Completed' AND u.paid = 'N' AND u.amount > 0 AND COALESCE(i.st
 ORDER BY u.date DESC, u.id DESC
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/1-over-the-limit-for-free.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, p.name AS product,
+       h.diskusage AS disk_mb, h.disklimit AS disk_limit_mb, h.bwusage AS bandwidth_mb, h.bwlimit AS bandwidth_limit_mb,
+       h.lastupdate AS read_at
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+WHERE h.domainstatus = 'Active'
+  AND ((h.disklimit > 0 AND h.diskusage > h.disklimit) OR (h.bwlimit > 0 AND h.bwusage > h.bwlimit))
+  AND p.overagesenabled NOT LIKE '1%'
+  AND NOT EXISTS (SELECT 1 FROM tblusage_items m WHERE m.rel_id = p.id AND m.rel_type NOT LIKE '%Addon%'
+                  AND m.metric IN ('diskusage', 'bandwidthusage') AND m.is_hidden = 0 AND m.deleted_at IS NULL)
+ORDER BY h.diskusage - h.disklimit DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/2-over-the-soft-limit-not-charged.sql' AS query_file FROM (
+SELECT s.service_id, s.client_id, s.domain, s.product,
+       ROUND(GREATEST(s.disk_used - s.disk_soft_limit, 0), 1) AS disk_over, s.disk_unit, s.disk_price,
+       ROUND(GREATEST(s.bw_used - s.bw_soft_limit, 0), 1) AS bandwidth_over, s.bw_unit, s.bw_price
+FROM (
+  SELECT u.*,
+         u.diskusage / CASE u.disk_unit WHEN 'TB' THEN 1048576 WHEN 'GB' THEN 1024 ELSE 1 END AS disk_used,
+         u.bwusage / CASE u.bw_unit WHEN 'TB' THEN 1048576 WHEN 'GB' THEN 1024 ELSE 1 END AS bw_used
+  FROM (
+    SELECT h.id AS service_id, h.userid AS client_id, h.domain, p.name AS product, h.diskusage, h.bwusage,
+           p.overagesdisklimit AS disk_soft_limit, p.overagesbwlimit AS bw_soft_limit,
+           p.overagesdiskprice AS disk_price, p.overagesbwprice AS bw_price,
+           SUBSTRING_INDEX(SUBSTRING_INDEX(p.overagesenabled, ',', 2), ',', -1) AS disk_unit,
+           SUBSTRING_INDEX(p.overagesenabled, ',', -1) AS bw_unit
+    FROM tblhosting h
+    JOIN tblproducts p ON p.id = h.packageid
+    WHERE h.domainstatus = 'Active' AND p.overagesenabled LIKE '1%'
+  ) u
+) s
+WHERE ((s.disk_price > 0 AND s.disk_used > s.disk_soft_limit) OR (s.bw_price > 0 AND s.bw_used > s.bw_soft_limit))
+  AND NOT EXISTS (SELECT 1 FROM tblinvoiceitems ii JOIN tblinvoices i ON i.id = ii.invoiceid
+                  WHERE i.userid = s.client_id AND i.date >= CURDATE() - INTERVAL 45 DAY
+                    AND ii.description LIKE '%Overage%' AND LOCATE(s.domain, ii.description) > 0)
+ORDER BY s.service_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/3-overage-with-no-price.sql' AS query_file FROM (
+SELECT p.id AS product_id, p.name AS product, x.resource, x.soft_limit, x.price,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.packageid = p.id AND h.domainstatus = 'Active') AS active_services
+FROM tblproducts p
+JOIN (
+  SELECT id, 'disk' AS resource, overagesdisklimit AS soft_limit, overagesdiskprice AS price FROM tblproducts
+  UNION ALL
+  SELECT id, 'bandwidth', overagesbwlimit, overagesbwprice FROM tblproducts
+) x ON x.id = p.id
+WHERE p.overagesenabled LIKE '1%' AND x.price <= 0 AND x.soft_limit < 999999
+ORDER BY active_services DESC, p.id, x.resource
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/4-usage-never-read.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.username, h.domainstatus AS status, s.name AS server,
+       CASE WHEN h.lastupdate > '1000-01-01' THEN h.lastupdate END AS last_read, r.server_read
+FROM tblhosting h
+JOIN tblservers s ON s.id = h.server
+JOIN (SELECT server, MAX(lastupdate) AS server_read FROM tblhosting GROUP BY server) r ON r.server = h.server
+WHERE h.domainstatus IN ('Active', 'Suspended')
+  AND h.regdate < CURDATE() - INTERVAL 3 DAY
+  AND h.lastupdate < r.server_read - INTERVAL 3 DAY
+ORDER BY h.server, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/5-server-no-longer-read.sql' AS query_file FROM (
+SELECT s.id AS server_id, s.name AS server, s.type AS module, s.disabled, COUNT(*) AS active_services,
+       CASE WHEN MAX(h.lastupdate) > '1000-01-01' THEN MAX(h.lastupdate) END AS last_read
+FROM tblservers s
+JOIN tblhosting h ON h.server = s.id AND h.domainstatus = 'Active'
+WHERE s.type IN ('cpanel', 'plesk', 'directadmin')
+GROUP BY s.id, s.name, s.type, s.disabled
+HAVING MAX(h.lastupdate) < NOW() - INTERVAL 3 DAY
+ORDER BY active_services DESC, s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/6-usage-setting-turned-off.sql' AS query_file FROM (
+SELECT c.setting, n.products AS products_that_need_it, n.used_for
+FROM tblconfiguration c
+JOIN (
+  SELECT 'UpdateStatsAuto' AS setting, COUNT(*) AS products, 'Overages Billing' AS used_for
+  FROM tblproducts WHERE overagesenabled LIKE '1%'
+  UNION ALL
+  SELECT s.setting, COUNT(DISTINCT m.rel_type, m.rel_id), 'metric billing'
+  FROM (SELECT 'MetricUsageInvoicing' AS setting UNION ALL SELECT 'MetricUsageCollection') s
+  JOIN tblusage_items m ON m.is_hidden = 0 AND m.deleted_at IS NULL
+  GROUP BY s.setting
+) n ON n.setting = c.setting
+WHERE n.products > 0 AND c.value IN ('', '0', 'off')
+ORDER BY c.setting
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/7-metric-on-a-long-cycle.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, p.name AS product, h.billingcycle,
+       CASE WHEN h.billingcycle NOT IN ('Free Account', 'One Time') AND h.nextduedate > '1000-01-01' THEN h.nextduedate END AS usage_billed_on,
+       (SELECT GROUP_CONCAT(m.metric ORDER BY m.metric SEPARATOR ', ') FROM tblusage_items m
+        WHERE m.rel_id = p.id AND m.rel_type NOT LIKE '%Addon%' AND m.is_hidden = 0 AND m.deleted_at IS NULL) AS metrics
+FROM tblhosting h
+JOIN tblproducts p ON p.id = h.packageid
+WHERE h.domainstatus = 'Active' AND h.billingcycle <> 'Monthly'
+  AND EXISTS (SELECT 1 FROM tblusage_items m WHERE m.rel_id = p.id AND m.rel_type NOT LIKE '%Addon%'
+              AND m.is_hidden = 0 AND m.deleted_at IS NULL)
+ORDER BY usage_billed_on IS NOT NULL, usage_billed_on DESC, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'usage-not-billed/8-account-on-server-with-no-service.sql' AS query_file FROM (
+SELECT t.server_id, s.name AS server, t.tenant AS account_domain, t.updated_at AS last_seen,
+       (SELECT MAX(h.id) FROM tblhosting h WHERE h.domain = t.tenant AND h.domainstatus IN ('Cancelled', 'Terminated', 'Fraud', 'Completed')) AS closed_service_id,
+       (SELECT MAX(h.id) FROM tblhosting h WHERE h.domain = t.tenant AND h.domainstatus IN ('Active', 'Suspended', 'Pending')) AS open_elsewhere
+FROM tblserver_tenants t
+JOIN tblservers s ON s.id = t.server_id
+WHERE t.updated_at >= (SELECT MAX(x.updated_at) FROM tblserver_tenants x WHERE x.server_id = t.server_id) - INTERVAL 1 DAY
+  AND NOT EXISTS (SELECT 1 FROM tblhosting h WHERE h.server = t.server_id AND h.domain = t.tenant AND h.domainstatus IN ('Active', 'Suspended', 'Pending'))
+ORDER BY closed_service_id IS NULL, t.server_id, t.tenant
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'work-not-billed/1-item-never-scheduled.sql' AS query_file FROM (
 SELECT b.id AS item_id, b.userid, b.description, b.hours, b.amount
 FROM tblbillableitems b

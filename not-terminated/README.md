@@ -38,7 +38,7 @@ Two live installs, both on WHMCS 9.1:
 ## Limits
 
 - Queries 1 and 4 read the Activity Log. If your log is pruned, older failures are gone. They also need the English text shown above; our installs run in Portuguese and English and both store it in English.
-- No query connects to your server. The only full check is to compare the account list there with WHMCS.
+- No query connects to your server. For cPanel, Plesk and DirectAdmin, WHMCS stores the list of accounts it finds there: [usage-not-billed, query 8](../usage-not-billed/8-account-on-server-with-no-service.sql) compares it with your services.
 - An account terminated directly in cPanel or Plesk does not change anything in WHMCS and only shows up here once it is overdue.
 - We did not test whether the suspension override also stops the termination.
 - Query 5 counts from the registration date.

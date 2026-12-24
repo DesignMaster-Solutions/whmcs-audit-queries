@@ -1,0 +1,6 @@
+service_id	client_id	domain	product	billingcycle	usage_billed_on	metrics
+71	7	free.example	Metered disk	Free Account	NULL	diskusage, emailaccounts
+72	7	once.example	Mailboxes only	One Time	NULL	emailaccounts
+76	7	nodate.example	Metered disk	Quarterly	NULL	diskusage, emailaccounts
+75	7	twoyears.example	Mailboxes only	Biennially	2028-02-01	emailaccounts
+70	7	yearly.example	Metered disk	Annually	2027-06-01	diskusage, emailaccounts

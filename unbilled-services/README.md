@@ -23,6 +23,8 @@ Queries 1 to 3 leave out free and one-time items, items priced at zero, and doma
 
 One-off work and accepted quotes are not services, so they are not here: see [work-not-billed](../work-not-billed/).
 
+Disk, bandwidth and accounts left on the server that nobody pays for: [../usage-not-billed](../usage-not-billed/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: the broken cases, plus the ones that must not match: an open invoice, a Payment Pending one, a suspended service, a free account, one-time items, a service paid three years ahead, a ten-year domain, a domain set to Do Not Renew, an invoice for add-on 12 next to service 12) and compares each query with `test/expected-N`.

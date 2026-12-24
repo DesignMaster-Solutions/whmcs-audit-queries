@@ -1,0 +1,4 @@
+product_id	product	resource	soft_limit	price	active_services
+13	Disk costs nothing	disk	500	0.0000	2
+20	Both cost nothing	bandwidth	0	0.0000	1
+20	Both cost nothing	disk	0	0.0000	1

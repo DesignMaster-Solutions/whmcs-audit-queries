@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 220 checks
+## Start here: one paste, 228 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -77,6 +77,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
 | [upgrades-not-applied](upgrades-not-applied/) | Upgrades the client paid for that never happened: still pending, back on the old plan, refused by the server, renewing at the old price, applied and never paid |
 | [wrong-server](wrong-server/) | Services with no server, a deleted or disabled one, or one of another module, plans whose next order has no server, full servers, two services on one account |
+| [usage-not-billed](usage-not-billed/) | Usage nobody pays for: accounts over their disk or bandwidth, overages and metrics that never reach an invoice, usage WHMCS stopped reading, accounts still on the server after the service was cancelled |
 | [work-not-billed](work-not-billed/) | Billable items and accepted quotes that never became an invoice: left on "don't invoice", missed by the cron, waiting for a renewal that is not coming, on a cancelled invoice |
 
 Chasing a problem none of these catches? [Request a check](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=request-a-check.yml) in plain words, no SQL needed. A query errors or lists the wrong rows on your database? [Tell us here](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
