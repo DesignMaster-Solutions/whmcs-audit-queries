@@ -2684,6 +2684,91 @@ WHERE h.subscriptionid <> '' AND h.paymentmethod LIKE '%paypal%'
 ORDER BY i.duedate, i.id, h.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/1-visible-product-in-hidden-group.sql' AS query_file FROM (
+SELECT p.id, p.name, g.id AS group_id, g.name AS hidden_group,
+  (SELECT COUNT(*) FROM tblhosting h WHERE h.packageid = p.id AND h.domainstatus = 'Active') AS active_services
+FROM tblproducts p
+JOIN tblproductgroups g ON g.id = p.gid
+WHERE g.hidden = 1 AND p.hidden = 0 AND p.retired = 0
+ORDER BY active_services DESC, g.name, p.name, p.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/2-out-of-stock.sql' AS query_file FROM (
+SELECT p.id, p.name, g.name AS product_group, p.qty,
+  (SELECT MAX(h.regdate) FROM tblhosting h WHERE h.packageid = p.id) AS last_order
+FROM tblproducts p
+JOIN tblproductgroups g ON g.id = p.gid
+WHERE p.stockcontrol = 1 AND p.qty <= 0 AND p.hidden = 0 AND p.retired = 0 AND g.hidden = 0
+ORDER BY last_order DESC, p.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/3-no-price-to-order.sql' AS query_file FROM (
+SELECT p.id, p.name, g.name AS product_group, p.paytype, cur.code AS currency,
+  IF(r.relid IS NULL, 'no price saved', 'every cycle is off') AS reason
+FROM tblproducts p
+JOIN tblproductgroups g ON g.id = p.gid
+JOIN tblcurrencies cur ON cur.`default` = 1
+LEFT JOIN tblpricing r ON r.type = 'product' AND r.relid = p.id AND r.currency = cur.id
+WHERE p.paytype IN ('recurring', 'onetime') AND p.hidden = 0 AND p.retired = 0 AND g.hidden = 0
+  AND (r.relid IS NULL OR (r.monthly < 0 AND (p.paytype = 'onetime'
+    OR (r.quarterly < 0 AND r.semiannually < 0 AND r.annually < 0 AND r.biennially < 0 AND r.triennially < 0))))
+ORDER BY g.name, p.name, p.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/4-group-with-nothing-to-order.sql' AS query_file FROM (
+SELECT g.id, g.name, COUNT(p.id) AS products, COALESCE(SUM(p.retired = 1), 0) AS retired,
+  COALESCE(SUM(p.hidden = 1 AND p.retired = 0), 0) AS hidden
+FROM tblproductgroups g
+LEFT JOIN tblproducts p ON p.gid = g.id
+WHERE g.hidden = 0
+  AND NOT EXISTS (SELECT 1 FROM tblbundles b WHERE b.gid = g.id AND b.showgroup = 1)
+GROUP BY g.id, g.name
+HAVING COALESCE(SUM(p.hidden = 0 AND p.retired = 0), 0) = 0
+ORDER BY g.name, g.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/5-addon-on-no-product.sql' AS query_file FROM (
+SELECT a.id, a.name, a.billingcycle,
+  IF(TRIM(BOTH ',' FROM COALESCE(a.packages, '')) = '', 'no product selected', 'only retired or deleted products') AS reason,
+  (SELECT COUNT(*) FROM tblhostingaddons ha WHERE ha.addonid = a.id AND ha.status = 'Active') AS active_now
+FROM tbladdons a
+WHERE a.showorder <> 0 AND a.hidden = 0 AND a.retired = 0
+  AND NOT EXISTS (SELECT 1 FROM tblproducts p WHERE p.retired = 0 AND FIND_IN_SET(p.id, a.packages))
+ORDER BY active_now DESC, a.name, a.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/6-no-payment-method-in-common.sql' AS query_file FROM (
+SELECT x.product_group, x.other_group, x.disabled_in_group, x.disabled_in_other
+FROM (
+  SELECT g.name AS product_group, IF(o.id = g.id, '', o.name) AS other_group, g.disabledgateways AS disabled_in_group,
+    IF(o.id = g.id, '', o.disabledgateways) AS disabled_in_other, g.id AS group_id, o.id AS other_id,
+    SUM(v.gateway IS NOT NULL AND NOT FIND_IN_SET(v.gateway, COALESCE(g.disabledgateways, ''))) AS left_in_group,
+    SUM(v.gateway IS NOT NULL AND NOT FIND_IN_SET(v.gateway, COALESCE(o.disabledgateways, ''))) AS left_in_other,
+    SUM(v.gateway IS NOT NULL AND NOT FIND_IN_SET(v.gateway, COALESCE(g.disabledgateways, '')) AND NOT FIND_IN_SET(v.gateway, COALESCE(o.disabledgateways, ''))) AS shared
+  FROM tblproductgroups g
+  JOIN tblproductgroups o ON o.id >= g.id AND o.hidden = 0
+  LEFT JOIN tblpaymentgateways v ON v.setting = 'visible' AND v.value = 'on'
+  WHERE g.hidden = 0
+    AND EXISTS (SELECT 1 FROM tblproducts p WHERE p.gid = g.id AND p.hidden = 0 AND p.retired = 0)
+    AND EXISTS (SELECT 1 FROM tblproducts p WHERE p.gid = o.id AND p.hidden = 0 AND p.retired = 0)
+  GROUP BY g.id, o.id, g.name, o.name, g.disabledgateways, o.disabledgateways
+) x
+WHERE x.shared = 0 AND (x.group_id = x.other_id OR (x.left_in_group > 0 AND x.left_in_other > 0))
+ORDER BY x.product_group, x.group_id, x.other_group, x.other_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'product-not-showing/7-upgrade-leads-nowhere.sql' AS query_file FROM (
+SELECT p.id, p.name, COUNT(DISTINCT u.upgrade_product_id) AS options_listed,
+  GROUP_CONCAT(DISTINCT COALESCE(t.name, CONCAT('deleted #', u.upgrade_product_id)) ORDER BY u.upgrade_product_id SEPARATOR ', ') AS dead_options,
+  (SELECT COUNT(*) FROM tblhosting h WHERE h.packageid = p.id AND h.domainstatus = 'Active') AS active_services
+FROM tblproducts p
+JOIN tblproduct_upgrade_products u ON u.product_id = p.id AND u.upgrade_product_id <> p.id
+LEFT JOIN tblproducts t ON t.id = u.upgrade_product_id
+GROUP BY p.id, p.name
+HAVING SUM(t.id IS NOT NULL AND t.retired = 0) = 0 AND active_services > 0
+ORDER BY active_services DESC, p.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'refunded-still-active/1-service-still-active.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid AS client_id, p.name AS product, h.domain, r.id AS invoice_id, r.status AS invoice_status,
        ii.amount AS refunded_line, DATE(r.last_refund) AS refunded_on, ii.duedate AS period_starts, h.billingcycle,

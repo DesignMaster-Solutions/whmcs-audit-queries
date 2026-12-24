@@ -17,6 +17,8 @@ When you add a currency, WHMCS does not copy prices into it. Products, add-ons a
 
 Every item has a price and the number looks wrong for the rate? [../exchange-rates](../exchange-rates/) compares them.
 
+A product nobody can find or order for another reason: [../product-not-showing](../product-not-showing/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: three currencies, a product without a GBP price, an add-on without EUR, a cycle disabled and one at 0.00 in EUR, a one-time product free in EUR, extensions without renew or any price, plus the ones that must not match: priced everywhere, retired, Free, Free Account, a one-time product whose unused cycles differ, a cycle the default currency does not sell either) and compares each query with `test/expected-N.tsv`.

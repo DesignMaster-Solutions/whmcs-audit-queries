@@ -1,0 +1,4 @@
+product_group	other_group	disabled_in_group	disabled_in_other
+Consulting		stripe,paypal	
+Hosting	Servers	paypal	stripe
+Servers	Themes	stripe	paypal

@@ -1,0 +1,4 @@
+id	name	product_group	paytype	currency	reason
+10	Rack Setup	Servers	onetime	USD	every cycle is off
+8	VPS Medium	Servers	recurring	USD	no price saved
+7	VPS Small	Servers	recurring	USD	every cycle is off

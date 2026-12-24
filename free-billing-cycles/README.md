@@ -19,6 +19,8 @@ In WHMCS a price of 0.00 means free and -1.00 means the cycle is off. A field le
 
 Configurable options have their own price per cycle and are not read here: see [configurable-options](../configurable-options/).
 
+Every cycle off by mistake, so nobody can order: [product-not-showing](../product-not-showing/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: free monthly, quarterly, triennial and one-time cycles, a hidden product, an add-on on Recurring; plus the ones that must not match: 0.00 with a setup fee, disabled cycles, Free and Free Account, retired items, a one-time product whose unused cycles are 0.00, add-on cycles written as `One Time` and `Semi-Annually`) and compares each query with `test/expected-N.tsv`.
