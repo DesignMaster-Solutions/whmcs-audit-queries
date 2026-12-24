@@ -33,6 +33,7 @@ Neither install takes PayPal today. On one, query 2 found an active service paid
 
 ## Related
 
+- PayPal payments WHMCS refused or never recorded: [payment-not-recorded](../payment-not-recorded/)
 - Clients still on PayPal Basic or Checkout, and records left on a removed gateway: [old-payment-gateway](../old-payment-gateway/)
 - The same payment booked twice, or more than the invoice total: [duplicate-payments](../duplicate-payments/)
 - Clients who asked to cancel and are still billed: [cancellation-requests](../cancellation-requests/)

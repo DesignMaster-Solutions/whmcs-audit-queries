@@ -2314,6 +2314,92 @@ HAVING received >= i.total + billed_later - 0.01
 ORDER BY i.duedate, i.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/1-notifications-whmcs-refused.sql' AS query_file FROM (
+SELECT g.gateway, g.result, COUNT(*) AS times, MIN(g.date) AS first_time, MAX(g.date) AS last_time,
+       MAX(g.id) AS newest_log_id,
+       (SELECT CASE WHEN l.data LIKE '%error => %' THEN LEFT(SUBSTRING_INDEX(SUBSTRING_INDEX(l.data, 'error => ', -1), '\n', 1), 120) ELSE '' END
+        FROM tblgatewaylog l WHERE l.id = MAX(g.id)) AS example
+FROM tblgatewaylog g
+WHERE g.date >= CURDATE() - INTERVAL 90 DAY
+  AND (g.result LIKE '%Invalid%' OR g.result LIKE '%Hash%' OR g.result LIKE '%Signature%'
+    OR g.result LIKE '%Not Found%' OR g.result LIKE '%Not Activated%' OR g.result LIKE '%Unrecogni_ed%')
+GROUP BY g.gateway, g.result
+ORDER BY last_time DESC, g.gateway, g.result
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/2-gateway-said-paid-invoice-open.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total, g.gateway, g.result,
+       MAX(g.date) AS logged_on, MAX(g.id) AS log_id
+FROM tblinvoices i
+JOIN tblgatewaylog g ON g.date >= i.date
+ AND (g.result LIKE 'Success%' OR g.result LIKE 'Completed%' OR g.result LIKE 'Approved%' OR g.result LIKE 'Paid%')
+ AND g.data LIKE CONCAT('%=> ', i.id, '%')
+ AND g.data REGEXP CONCAT('(invoice|order|custom|reference)[^=>\n]*=> ', i.id, '([^0-9.]|$)')
+WHERE i.status IN ('Unpaid', 'Payment Pending', 'Collections') AND i.total > 0
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.gateway NOT IN ('', 'credit') AND a.amountin > 0)
+GROUP BY i.id, i.userid, i.status, i.duedate, i.total, g.gateway, g.result
+ORDER BY i.duedate, i.id, g.gateway, g.result
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/3-charge-completed-never-booked.sql' AS query_file FROM (
+SELECT h.id AS history_id, h.created_at, h.gateway, h.transaction_id, h.invoice_id, i.userid AS client_id,
+       COALESCE(i.status, 'deleted') AS invoice_status, h.amount
+FROM tbltransaction_history h
+LEFT JOIN tblinvoices i ON i.id = h.invoice_id
+WHERE h.completed = 1 AND h.transaction_id <> ''
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.transid = h.transaction_id)
+ORDER BY h.created_at DESC, h.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/4-stuck-in-payment-pending.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.duedate, i.total, i.paymentmethod, i.updated_at AS last_change,
+       DATEDIFF(CURDATE(), i.updated_at) AS days_waiting
+FROM tblinvoices i
+WHERE i.status = 'Payment Pending' AND i.updated_at < CURDATE() - INTERVAL 10 DAY
+ORDER BY i.updated_at, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/5-gateway-went-quiet.sql' AS query_file FROM (
+SELECT p.gateway, p.last_payment, p.payments_before,
+       COUNT(*) AS overdue_invoices, MIN(i.duedate) AS oldest_due
+FROM (
+  SELECT a.gateway, MAX(a.date) AS last_payment, COUNT(*) AS payments_before
+  FROM tblaccounts a
+  WHERE a.amountin > 0 AND a.date >= CURDATE() - INTERVAL 120 DAY
+  GROUP BY a.gateway
+  HAVING last_payment < CURDATE() - INTERVAL 30 DAY AND payments_before >= 5
+) p
+JOIN tblinvoices i ON i.paymentmethod = p.gateway AND i.status = 'Unpaid' AND i.total > 0
+ AND i.duedate < CURDATE() AND i.duedate >= CURDATE() - INTERVAL 30 DAY
+GROUP BY p.gateway, p.last_payment, p.payments_before
+ORDER BY overdue_invoices DESC, p.gateway
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/6-part-of-the-money-arrived.sql' AS query_file FROM (
+SELECT x.*, x.total + x.billed_later - x.received AS still_open
+FROM (
+  SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.duedate, i.total,
+         SUM(CASE WHEN a.gateway NOT IN ('', 'credit') THEN a.amountin - a.amountout ELSE 0 END) AS received,
+         SUM(CASE WHEN a.gateway = '' AND a.description NOT LIKE '%Overpayment%' THEN a.amountout ELSE 0 END) AS billed_later
+  FROM tblinvoices i
+  JOIN tblaccounts a ON a.invoiceid = i.id
+  WHERE i.status IN ('Unpaid', 'Payment Pending', 'Collections') AND i.total > 0
+  GROUP BY i.id, i.userid, i.status, i.duedate, i.total
+) x
+WHERE x.received > 0 AND x.received < x.total + x.billed_later - 0.01
+ORDER BY still_open, x.invoice_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'payment-not-recorded/7-payment-not-linked-to-the-invoice.sql' AS query_file FROM (
+SELECT a.id AS transaction_id, a.userid AS client_id, DATE(a.date) AS paid_on, a.gateway, a.transid, a.amountin AS amount,
+       i.id AS open_invoice_id, i.duedate
+FROM tblaccounts a
+JOIN tblinvoices i ON i.userid = a.userid AND i.status IN ('Unpaid', 'Payment Pending', 'Collections')
+ AND ABS(i.total - a.amountin) < 0.01 AND a.date >= i.date
+WHERE a.invoiceid = 0 AND a.amountin > 0 AND a.gateway NOT IN ('', 'credit')
+ORDER BY a.date DESC, a.id DESC, i.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'paypal-subscriptions/1-closed-but-subscription-stored.sql' AS query_file FROM (
 SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.amount, x.paymentmethod, x.subscriptionid,
        COALESCE(o.open_items, 0) AS open_items_on_it, p.last_paypal_payment

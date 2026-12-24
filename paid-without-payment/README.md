@@ -42,6 +42,7 @@ Query 2 finds the notes by the text WHMCS writes on them, "Applied Credit Note",
 
 ## Related
 
+- The client paid and WHMCS never booked it: [payment-not-recorded](../payment-not-recorded/)
 - Checking whether the December 2026 WHMCS security flaw was used on you: [cve-2026-138269](../cve-2026-138269/)
 - Refunded in full and the service still runs: [refunded-still-active](../refunded-still-active/)
 - Affiliate commission kept on a refunded invoice: [affiliate-commissions](../affiliate-commissions/)

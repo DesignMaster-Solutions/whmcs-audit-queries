@@ -25,6 +25,7 @@ A service suspended by hand for another reason (abuse, for example), free accoun
 
 ## Full guide and the addon
 
+- The payment never reached the invoice: [payment-not-recorded](../payment-not-recorded/)
 - The opposite, a client who did not pay and was never suspended: [overdue-not-suspended](../overdue-not-suspended/)
 - The client paid and only the late fee is left open: [late-fees](../late-fees/)
 - Paid for a new order that never went live: [paid-but-pending](../paid-but-pending/)

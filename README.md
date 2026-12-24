@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 206 checks
+## Start here: one paste, 213 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -66,6 +66,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [paid-but-pending](paid-but-pending/) | Services, add-ons and domains the client paid for that never left Pending, and the setup or registrar error behind each one |
 | [paid-but-suspended](paid-but-suspended/) | Services suspended after the client paid, suspended with no invoice left to pay, overdue ones the cron could not suspend |
 | [paid-without-payment](paid-without-payment/) | Invoices whose status does not match the money: marked Paid with no payment, closed by a credit note, refunded and still Paid, cancelled or open after the client paid |
+| [payment-not-recorded](payment-not-recorded/) | The client paid and the invoice is still unpaid: notifications WHMCS refused, charges completed and never booked, a gateway gone quiet, bank debits stuck in Payment Pending, money short or on no invoice |
 | [paypal-subscriptions](paypal-subscriptions/) | PayPal subscriptions that outlived the service: still stored on closed items, left behind after a switch to card, payments with no invoice, old amount after a price change, stopped without anyone noticing |
 | [refunded-still-active](refunded-still-active/) | Services, add-ons, domains and upgrades still active after a full refund or chargeback, refunded deposits the client can still spend, refunds recorded twice |
 | [ssl-not-issued](ssl-not-issued/) | SSL certificates the client paid for and never got: not configured, stuck in validation, never ordered, issued but not on the site; SSL, backup and other renewals paid and refused by the module |

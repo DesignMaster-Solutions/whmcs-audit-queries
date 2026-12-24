@@ -24,6 +24,7 @@ A gateway that retries a webhook, a customer who pays the same invoice by card a
 
 ## Full guide and the addon
 
+- A payment the gateway confirmed and WHMCS never booked: [payment-not-recorded](../payment-not-recorded/)
 - An invoice marked Paid twice also moves the due date twice: [skipped-billing-periods](../skipped-billing-periods/)
 - Step-by-step guide with the fixes: [Find duplicate payments in WHMCS](https://www.designmastersolutions.com/whmcs-addons/find-duplicate-payments/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.

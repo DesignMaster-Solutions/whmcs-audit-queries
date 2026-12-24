@@ -38,6 +38,7 @@ A gateway counts as a card gateway when WHMCS stores its type as `CC`. Some gate
 
 ## Related
 
+- The card was charged and the invoice is still unpaid: [payment-not-recorded](../payment-not-recorded/)
 - Clients still on PayPal Basic or Checkout, and records left on a removed gateway: [old-payment-gateway](../old-payment-gateway/)
 - Old open invoices nobody will pay: [unpaid-never-paid](../unpaid-never-paid/)
 - Overdue invoices the client's own credit already pays: [account-credit](../account-credit/)
