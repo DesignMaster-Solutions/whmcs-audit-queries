@@ -1,0 +1,5 @@
+id	date	userid	invoiceid	gateway	amountin	amountout	currency	saved_rate	rate_now
+5	2026-12-05 10:00:00	0	0		50.00	0.00	EUR	1.00000	0.90000
+4	2026-12-04 10:00:00	1	104	stripe	10.00	0.00	USD	0.90000	1.00000
+9	2026-12-02 10:00:00	2	102	stripe	0.00	9.00	EUR	1.00000	0.90000
+2	2026-12-02 10:00:00	2	102	stripe	9.00	0.00	EUR	1.00000	0.90000

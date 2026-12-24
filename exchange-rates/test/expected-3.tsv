@@ -1,0 +1,17 @@
+item_type	item_id	name	cycle	currency	price	price_at_rate	percent_off
+product	3	Reseller	Annually	BRL	105.00	505.00	-79
+product	3	Reseller	Biennially	BRL	206.00	1005.00	-80
+product	3	Reseller	Monthly	BRL	12.00	55.00	-78
+product	3	Reseller	Quarterly	BRL	33.00	155.00	-79
+product	3	Reseller	Semi-Annually	BRL	64.00	305.00	-79
+product	3	Reseller	Triennially	BRL	307.00	1505.00	-80
+addon	1	Backup	Monthly	EUR	5.00	2.70	85
+configoptions	1	4 GB RAM	Monthly	EUR	2.00	4.50	-56
+domainregister	2	.net	1 year	EUR	5.00	9.00	-44
+domainrenew	1	.com	1 year	EUR	20.00	9.00	122
+domainrenew	2	.net	1 year	EUR	11.00	9.90	11
+domaintransfer	2	.net	1 year	EUR	30.00	9.00	233
+product	9	Same	Monthly	EUR	15.00	13.50	11
+product	5	Setup	Monthly	EUR	90.00	45.00	100
+product	1	Shared	Annually	EUR	45.00	90.00	-50
+product	2	VPS	Monthly	EUR	22.00	18.00	22

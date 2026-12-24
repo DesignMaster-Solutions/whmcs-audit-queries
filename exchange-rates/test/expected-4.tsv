@@ -1,0 +1,14 @@
+item_type	item_id	userid	domain	billingcycle	amount	client_currency	default_currency	own_price
+domain	1	2	one.com	1 year	10.00	EUR	USD	20.00
+domain	6	3	six.co.uk	1 year	12.00	EUR	USD	NULL
+domain	12	2	twelve.org	1 year	13.00	EUR	USD	NULL
+service	1	2	one.test	Monthly	10.00	EUR	USD	9.00
+service	5	5	five.test	Monthly	11.00	BRL	USD	12.00
+service	6	5	six.test	Quarterly	31.00	BRL	USD	33.00
+service	7	5	seven.test	Semi-Annually	61.00	BRL	USD	64.00
+service	8	5	eight.test	Annually	101.00	BRL	USD	105.00
+service	9	5	nine.test	Biennially	201.00	BRL	USD	206.00
+service	10	5	ten.test	Triennially	301.00	BRL	USD	307.00
+service	11	3	eleven.test	Monthly	11.00	EUR	USD	NULL
+service	14	2	half.test	Semi-Annually	100.00	EUR	USD	NULL
+service	23	2	zero.test	Quarterly	40.00	EUR	USD	NULL

@@ -15,6 +15,8 @@ When you add a currency, WHMCS does not copy prices into it. Products, add-ons a
 - Query 3: Setup > Domain Pricing, open the extension and fill register and renew for that currency. If the currency should not sell that extension, remove the extension instead of leaving it unpriced.
 - Setup > Currencies > Update Product Prices converts prices that already exist; it does not create the missing rows these queries list.
 
+Every item has a price and the number looks wrong for the rate? [../exchange-rates](../exchange-rates/) compares them.
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: three currencies, a product without a GBP price, an add-on without EUR, a cycle disabled and one at 0.00 in EUR, a one-time product free in EUR, extensions without renew or any price, plus the ones that must not match: priced everywhere, retired, Free, Free Account, a one-time product whose unused cycles differ, a cycle the default currency does not sell either) and compares each query with `test/expected-N.tsv`.

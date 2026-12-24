@@ -24,6 +24,8 @@ Query 1 returns 34 active services on our Brazilian install, on 15 product and o
 
 Limits: the saved amount includes paid configurable options, so they can hide a gap; [configurable-options](../configurable-options/) finds the ones that never reached it. Query 3 compares add-ons at quantity 1. `tblhosting.qty` needs WHMCS 8 or later.
 
+Price in a second currency that did not follow the exchange rate: [../exchange-rates](../exchange-rates/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: old prices in two currencies, two products with the same name, a 7-seat service, a first-payment code, plus the ones that must not match: a recurring code, a deleted code, a group discount, today's price, one cent under, terminated, free, one-time, a cycle no longer sold) and compares each query with `test/expected-N.tsv`.

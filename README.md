@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 228 checks
+## Start here: one paste, 234 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -44,6 +44,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [cron-not-running](cron-not-running/) | Why everything stopped at once: cron no longer called, daily run skipped or dead halfway, days missed, one task left behind |
 | [configurable-options](configurable-options/) | Configurable options sold and not billed: selected but missing from the recurring amount, 0.00 on one billing cycle, no price in a currency, prices that swap between cycles, options the product no longer has |
 | [currency-missing-prices](currency-missing-prices/) | Products, add-ons and domain extensions with no price in a second currency, cycles disabled or 0.00 there but sold in the default one |
+| [exchange-rates](exchange-rates/) | Second-currency money at the wrong rate: a rate still at 1.00000 or no longer updated, prices that did not follow it, clients billed the default number, transactions saved at the wrong rate, gateways converting to a deleted currency |
 | [account-credit](account-credit/) | Overdue invoices the client's own credit already pays, "Overpayment" credit with no money behind it, balances the credit log does not explain |
 | [cve-2026-138269](cve-2026-138269/) | Signs that the December 2026 WHMCS payment flaw was used on you: unpatched version, orders at zero or below, negative invoices and quantities, new orders and added funds marked Paid with no payment |
 | [discount-not-ended](discount-not-ended/) | Promo discounts that outlived the code: price still low after the code was deleted or used up, more discounts than allowed, clients about to go to full price, codes attached that never lowered the price |

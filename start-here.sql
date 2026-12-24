@@ -1316,6 +1316,109 @@ GROUP BY campaign_id, subject
 ORDER BY queued_on DESC, campaign_id, subject
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/1-currency-with-no-rate.sql' AS query_file FROM (
+SELECT cur.id, cur.code, cur.rate, base.code AS default_currency,
+  (SELECT COUNT(*) FROM tblclients c WHERE c.currency = cur.id) AS clients
+FROM tblcurrencies cur
+JOIN tblcurrencies base ON base.`default` = 1
+WHERE cur.`default` = 0 AND (cur.rate <= 0 OR cur.rate = 1)
+ORDER BY cur.code
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/2-rate-not-updated.sql' AS query_file FROM (
+SELECT cur.code, cur.rate,
+  COALESCE((SELECT MAX(s.value) FROM tblconfiguration s WHERE s.setting = 'CurrencyAutoUpdateExchangeRates'), '') AS auto_update,
+  MAX(l.date) AS last_update_in_log
+FROM tblcurrencies cur
+JOIN (SELECT MAX(date) AS last_activity FROM tblactivitylog) m
+LEFT JOIN tblactivitylog l ON l.description LIKE CONCAT('Updated ', cur.code, ' Exchange Rate to %')
+WHERE cur.`default` = 0
+GROUP BY cur.id, cur.code, cur.rate, m.last_activity
+HAVING last_update_in_log IS NULL OR last_update_in_log < m.last_activity - INTERVAL 7 DAY
+ORDER BY cur.code
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/3-price-far-from-the-rate.sql' AS query_file FROM (
+SELECT x.item_type, x.item_id, x.name, x.cycle, x.currency, x.price, ROUND(x.expected, 2) AS price_at_rate,
+  ROUND((x.price / x.expected - 1) * 100) AS percent_off
+FROM (
+  SELECT r.type AS item_type, r.relid AS item_id, COALESCE(p.name, a.name, o.optionname, t.extension) AS name, cy.cycle, cur.code AS currency,
+    CASE cy.cycle WHEN 'Monthly' THEN r.monthly WHEN 'Quarterly' THEN r.quarterly WHEN 'Semi-Annually' THEN r.semiannually
+      WHEN 'Annually' THEN r.annually WHEN 'Biennially' THEN r.biennially WHEN 'Triennially' THEN r.triennially ELSE r.msetupfee END AS price,
+    CASE cy.cycle WHEN 'Monthly' THEN d.monthly WHEN 'Quarterly' THEN d.quarterly WHEN 'Semi-Annually' THEN d.semiannually
+      WHEN 'Annually' THEN d.annually WHEN 'Biennially' THEN d.biennially WHEN 'Triennially' THEN d.triennially ELSE d.msetupfee END * cur.rate AS expected
+  FROM tblpricing r
+  JOIN tblcurrencies cur ON cur.id = r.currency AND cur.`default` = 0 AND cur.rate > 0 AND cur.rate <> 1
+  JOIN tblcurrencies base ON base.`default` = 1
+  JOIN tblpricing d ON d.type = r.type AND d.relid = r.relid AND d.currency = base.id
+    AND (r.type NOT LIKE 'domain%' OR d.tsetupfee = r.tsetupfee) -- on domains this column is the client group
+  JOIN (SELECT 'Monthly' AS cycle UNION ALL SELECT 'Quarterly' UNION ALL SELECT 'Semi-Annually' UNION ALL SELECT 'Annually'
+    UNION ALL SELECT 'Biennially' UNION ALL SELECT 'Triennially' UNION ALL SELECT '1 year') cy
+    ON (cy.cycle = '1 year') = (r.type LIKE 'domain%')
+  LEFT JOIN tblproducts p ON r.type = 'product' AND p.id = r.relid AND p.retired = 0 AND (p.paytype = 'recurring' OR (p.paytype = 'onetime' AND cy.cycle = 'Monthly'))
+  LEFT JOIN tbladdons a ON r.type = 'addon' AND a.id = r.relid AND a.retired = 0
+  LEFT JOIN tblproductconfigoptionssub o ON r.type = 'configoptions' AND o.id = r.relid AND o.hidden = 0
+  LEFT JOIN tbldomainpricing t ON r.type IN ('domainregister', 'domaintransfer', 'domainrenew') AND t.id = r.relid
+) x
+WHERE x.name IS NOT NULL AND x.price > 0 AND x.expected > 0
+  AND ABS(x.price - x.expected) > x.expected * 0.1 AND ABS(x.price - x.expected) > 0.02
+ORDER BY x.currency, x.item_type, x.name, x.item_id, x.cycle
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/4-client-billed-the-default-amount.sql' AS query_file FROM (
+SELECT 'service' AS item_type, h.id AS item_id, h.userid, h.domain, h.billingcycle, h.amount, cur.code AS client_currency,
+  base.code AS default_currency, IF(x.own_price > 0, x.own_price, NULL) AS own_price
+FROM tblhosting h
+JOIN tblclients c ON c.id = h.userid
+JOIN tblcurrencies cur ON cur.id = c.currency AND cur.`default` = 0
+JOIN tblcurrencies base ON base.`default` = 1
+JOIN (
+  SELECT s.id,
+    CASE s.billingcycle WHEN 'Monthly' THEN d.monthly WHEN 'Quarterly' THEN d.quarterly WHEN 'Semi-Annually' THEN d.semiannually
+      WHEN 'Annually' THEN d.annually WHEN 'Biennially' THEN d.biennially WHEN 'Triennially' THEN d.triennially END AS default_price,
+    CASE s.billingcycle WHEN 'Monthly' THEN r.monthly WHEN 'Quarterly' THEN r.quarterly WHEN 'Semi-Annually' THEN r.semiannually
+      WHEN 'Annually' THEN r.annually WHEN 'Biennially' THEN r.biennially WHEN 'Triennially' THEN r.triennially END AS own_price
+  FROM tblhosting s
+  JOIN tblclients sc ON sc.id = s.userid
+  JOIN tblcurrencies sb ON sb.`default` = 1
+  JOIN tblpricing d ON d.type = 'product' AND d.relid = s.packageid AND d.currency = sb.id
+  LEFT JOIN tblpricing r ON r.type = 'product' AND r.relid = s.packageid AND r.currency = sc.currency
+) x ON x.id = h.id
+WHERE h.domainstatus IN ('Active', 'Suspended') AND h.amount > 0 AND h.amount = x.default_price
+  AND (x.own_price IS NULL OR x.own_price <> h.amount)
+UNION ALL
+SELECT 'domain', dom.id, dom.userid, dom.domain, '1 year', dom.recurringamount, cur.code, base.code, IF(r.msetupfee > 0, r.msetupfee, NULL)
+FROM tbldomains dom
+JOIN tblclients c ON c.id = dom.userid
+JOIN tblcurrencies cur ON cur.id = c.currency AND cur.`default` = 0
+JOIN tblcurrencies base ON base.`default` = 1
+JOIN tbldomainpricing t ON t.extension = SUBSTRING(dom.domain, LOCATE('.', dom.domain))
+JOIN tblpricing d ON d.type = 'domainrenew' AND d.relid = t.id AND d.currency = base.id AND d.tsetupfee = 0
+LEFT JOIN tblpricing r ON r.type = 'domainrenew' AND r.relid = t.id AND r.currency = cur.id AND r.tsetupfee = 0
+WHERE dom.status = 'Active' AND dom.registrationperiod = 1 AND dom.recurringamount > 0 AND dom.recurringamount = d.msetupfee
+  AND (r.msetupfee IS NULL OR r.msetupfee <> dom.recurringamount)
+ORDER BY item_type, item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/5-transaction-at-the-wrong-rate.sql' AS query_file FROM (
+SELECT a.id, a.date, a.userid, a.invoiceid, a.gateway, a.amountin, a.amountout, cur.code AS currency, a.rate AS saved_rate, cur.rate AS rate_now
+FROM tblaccounts a
+LEFT JOIN tblclients c ON c.id = a.userid
+JOIN tblcurrencies cur ON cur.id = COALESCE(c.currency, a.currency)
+WHERE (a.amountin <> 0 OR a.amountout <> 0)
+  AND ((cur.`default` = 0 AND a.rate = 1 AND cur.rate <> 1) OR (cur.`default` = 1 AND a.rate <> 1))
+ORDER BY a.date DESC, a.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'exchange-rates/6-gateway-converts-to-nothing.sql' AS query_file FROM (
+SELECT g.gateway, g.value AS convert_to_id, cur.code, cur.rate
+FROM tblpaymentgateways g
+LEFT JOIN tblcurrencies cur ON cur.id = g.value
+WHERE g.setting = 'convertto' AND g.value NOT IN ('', '0')
+  AND (cur.id IS NULL OR (cur.`default` = 0 AND (cur.rate <= 0 OR cur.rate = 1)))
+ORDER BY g.gateway
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'fake-signups/1-one-mailbox-many-names.sql' AS query_file FROM (
 SELECT CONCAT(IF(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', -1) = 'gmail.com',
                  REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(LOWER(TRIM(email)), '@', 1), '+', 1), '.', ''),

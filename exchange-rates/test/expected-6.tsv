@@ -1,0 +1,4 @@
+gateway	convert_to_id	code	rate
+deleted	99	NULL	NULL
+no_rate	3	GBP	1.00000
+zero_rate	5	JPY	0.00000
