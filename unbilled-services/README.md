@@ -29,6 +29,7 @@ One-off work and accepted quotes are not services, so they are not here: see [wo
 
 ## Full guide and the addon
 
+- The date moved ahead and left a period with no invoice: [skipped-billing-periods](../skipped-billing-periods/)
 - Step-by-step guide: [Find the services WHMCS never invoices](https://www.designmastersolutions.com/whmcs-addons/find-unbilled-services/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
 - Inside the WHMCS admin, with a link to each record and an e-mail when a new one appears: [Brasa Billing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace). It runs queries 1 to 3 as checks; from query 4 it reports the add-ons with a price that are already past due.

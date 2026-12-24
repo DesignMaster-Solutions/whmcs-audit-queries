@@ -52,6 +52,7 @@ Two live installs on WHMCS 9.1, both with automatic suspension on:
 
 ## Related
 
+- The due date is ahead because a period was skipped: [skipped-billing-periods](../skipped-billing-periods/)
 - The opposite problem, clients suspended after they paid: [paid-but-suspended](../paid-but-suspended/)
 - Suspended long ago and never removed from the server: [not-terminated](../not-terminated/)
 - Old invoices nobody is going to pay: [unpaid-never-paid](../unpaid-never-paid/)

@@ -1,0 +1,7 @@
+addon_id	service_id	client_id	addon	cycle_months	last_paid_period	nextduedate	periods_skipped	amount_not_billed	skipped_invoices
+10	6	16	Daily backup	36	2014-01-10	2020-01-10	1	90.00	NULL
+5	5	15	Daily backup	24	2016-01-10	2020-01-10	1	80.00	NULL
+2	2	12	Custom work	12	2020-03-01	2022-02-22	1	50.00	NULL
+4	4	14	Daily backup	6	2020-01-10	2021-01-10	1	25.00	NULL
+3	3	13	Daily backup	3	2020-01-10	2020-07-10	1	15.00	NULL
+1	1	11	Daily backup	1	2020-01-15	2020-04-15	2	10.00	Cancelled

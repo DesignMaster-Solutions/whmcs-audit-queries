@@ -1,0 +1,6 @@
+invoice_id	client_id	status	total	times_marked_paid	first_time	last_time	payments	renews
+110	12	Paid	151.00	3	2020-03-01 09:00:00	2020-03-02 09:00:00	1	Addon 2, Hosting 2
+117	17	Paid	10.00	2	2020-01-31 09:00:00	2020-02-03 09:00:00	0	Hosting 7
+101	11	Paid	15.00	2	2020-01-15 09:00:00	2020-01-17 18:41:00	2	Addon 1, Hosting 1
+115	16	Paid	25.00	2	2020-01-15 09:00:00	2020-01-15 10:00:00	0	Addon 6, Addon 7, Addon 8, Addon 9, Addon 11
+301	11	Paid	15.00	2	2016-06-01 09:00:00	2016-06-01 10:00:00	2	Domain 1

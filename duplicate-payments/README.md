@@ -24,6 +24,7 @@ A gateway that retries a webhook, a customer who pays the same invoice by card a
 
 ## Full guide and the addon
 
+- An invoice marked Paid twice also moves the due date twice: [skipped-billing-periods](../skipped-billing-periods/)
 - Step-by-step guide with the fixes: [Find duplicate payments in WHMCS](https://www.designmastersolutions.com/whmcs-addons/find-duplicate-payments/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
 - The same checks inside the WHMCS admin, with links to each invoice: [Brasa Billing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9273-brasa-billing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

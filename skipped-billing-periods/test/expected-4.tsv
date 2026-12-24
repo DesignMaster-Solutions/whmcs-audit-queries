@@ -1,0 +1,5 @@
+domain_id	client_id	domain	cycle_months	months_paid	last_paid_period	nextduedate	periods_skipped	amount_not_billed	skipped_invoices
+1	11	five.test	12	12	2016-06-01	2022-06-01	5	75.00	Cancelled
+2	12	registered.test	24	24	2016-06-01	2020-05-25	1	20.00	Refunded
+3	13	threepaid.test	12	36	2015-06-01	2020-06-01	2	20.00	NULL
+12	22	pricier.test	12	12	2016-06-01	2018-06-01	1	10.00	NULL

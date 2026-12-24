@@ -2456,6 +2456,173 @@ WHERE COALESCE(c.value, '') NOT IN ('1', 'on')
 ORDER BY s.setting
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/1-service-date-jumped.sql' AS query_file FROM (
+SELECT x.item_id AS service_id, x.userid AS client_id, x.domain, x.months AS cycle_months, x.paid_period AS last_paid_period, x.nextduedate,
+       FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) - 1 AS periods_skipped,
+       (FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) - 1) * x.amount AS amount_not_billed,
+       (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+        FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+        WHERE it.type = 'Hosting' AND it.relid = x.item_id AND it.duedate > x.paid_period AND it.duedate < x.nextduedate) AS skipped_invoices,
+       (SELECT COUNT(*)
+        FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.userid = x.userid AND i.status = 'Paid'
+        WHERE it.type = '' AND x.domain <> '' AND i.duedate > x.paid_period AND LOCATE(x.domain, it.description) > 0) AS paid_custom_lines
+FROM (
+  SELECT h.id AS item_id, h.userid, h.domain, h.amount, h.nextduedate, l.paid_period,
+         CASE h.billingcycle WHEN 'Monthly' THEN 1 WHEN 'Quarterly' THEN 3 WHEN 'Semi-Annually' THEN 6 WHEN 'Annually' THEN 12 WHEN 'Biennially' THEN 24 WHEN 'Triennially' THEN 36 END AS months
+  FROM tblhosting h
+  JOIN (
+    SELECT it.relid, MAX(it.duedate) AS paid_period
+    FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.status = 'Paid'
+    WHERE it.type = 'Hosting' AND it.duedate > '1000-01-01'
+    GROUP BY it.relid
+  ) l ON l.relid = h.id
+  LEFT JOIN tblproducts p ON p.id = h.packageid
+  WHERE h.domainstatus IN ('Active', 'Suspended') AND h.amount > 0
+    AND NOT (COALESCE(p.proratabilling, 0) = 1 AND l.paid_period <= h.regdate) -- a prorated first invoice can cover more than one cycle
+    AND NOT EXISTS (SELECT 1 FROM tblupgrades u WHERE u.type = 'package' AND u.relid = h.id AND u.date >= l.paid_period)
+) x
+WHERE FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) > 1
+ORDER BY amount_not_billed DESC, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/2-gap-in-the-middle.sql' AS query_file FROM (
+SELECT x.service_id, x.client_id, x.domain, x.status, x.months AS cycle_months, x.billed_period AS last_period_before, x.next_period AS next_period_billed,
+       FLOOR(TIMESTAMPDIFF(MONTH, x.billed_period, x.next_period + INTERVAL 7 DAY) / x.months) - 1 AS periods_missing,
+       (FLOOR(TIMESTAMPDIFF(MONTH, x.billed_period, x.next_period + INTERVAL 7 DAY) / x.months) - 1) * x.amount AS amount_not_billed,
+       (SELECT COUNT(*)
+        FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.userid = x.client_id AND i.status = 'Paid'
+        WHERE it.type = '' AND x.domain <> '' AND i.duedate > x.billed_period AND i.duedate < x.next_period AND LOCATE(x.domain, it.description) > 0) AS paid_custom_lines
+FROM (
+  SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.domainstatus AS status, b.*,
+         CASE h.billingcycle WHEN 'Monthly' THEN 1 WHEN 'Quarterly' THEN 3 WHEN 'Semi-Annually' THEN 6 WHEN 'Annually' THEN 12 WHEN 'Biennially' THEN 24 WHEN 'Triennially' THEN 36 END AS months
+  FROM tblhosting h
+  JOIN (
+    SELECT it.relid, it.duedate AS billed_period, MAX(it.amount) AS amount,
+           LAG(it.duedate) OVER (PARTITION BY it.relid ORDER BY it.duedate) AS period_before,
+           LAG(MAX(it.amount)) OVER (PARTITION BY it.relid ORDER BY it.duedate) AS amount_before,
+           LEAD(it.duedate) OVER (PARTITION BY it.relid ORDER BY it.duedate) AS next_period
+    FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.status NOT IN ('Cancelled', 'Draft')
+    WHERE it.type = 'Hosting' AND it.duedate > '1000-01-01'
+    GROUP BY it.relid, it.duedate
+  ) b ON b.relid = h.id
+  WHERE h.domainstatus IN ('Active', 'Suspended')
+) x
+WHERE FLOOR(TIMESTAMPDIFF(MONTH, x.billed_period, x.next_period + INTERVAL 7 DAY) / x.months) > 1
+  AND x.next_period >= CURDATE() - INTERVAL 2 YEAR AND x.amount > 0
+  AND x.period_before >= x.billed_period - INTERVAL x.months MONTH - INTERVAL 7 DAY AND x.amount < x.amount_before * 1.5
+ORDER BY x.next_period DESC, x.service_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/3-addon-date-jumped.sql' AS query_file FROM (
+SELECT x.item_id AS addon_id, x.hostingid AS service_id, x.userid AS client_id, x.name AS addon, x.months AS cycle_months, x.paid_period AS last_paid_period, x.nextduedate,
+       FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) - 1 AS periods_skipped,
+       (FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) - 1) * x.amount AS amount_not_billed,
+       (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+        FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+        WHERE it.type = 'Addon' AND it.relid = x.item_id AND it.duedate > x.paid_period AND it.duedate < x.nextduedate) AS skipped_invoices
+FROM (
+  SELECT a.id AS item_id, a.hostingid, a.userid, COALESCE(NULLIF(a.name, ''), d.name) AS name, a.recurring AS amount, a.nextduedate, l.paid_period,
+         CASE a.billingcycle WHEN 'Monthly' THEN 1 WHEN 'Quarterly' THEN 3 WHEN 'Semi-Annually' THEN 6 WHEN 'Annually' THEN 12 WHEN 'Biennially' THEN 24 WHEN 'Triennially' THEN 36 END AS months
+  FROM tblhostingaddons a
+  JOIN (
+    SELECT it.relid, MAX(it.duedate) AS paid_period
+    FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.status = 'Paid'
+    WHERE it.type = 'Addon' AND it.duedate > '1000-01-01'
+    GROUP BY it.relid
+  ) l ON l.relid = a.id
+  LEFT JOIN tbladdons d ON d.id = a.addonid
+  WHERE a.status IN ('Active', 'Suspended') AND a.recurring > 0
+    AND NOT EXISTS (SELECT 1 FROM tblupgrades u WHERE u.type = 'addon' AND u.relid = a.id AND u.date >= l.paid_period)
+) x
+WHERE FLOOR(TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) / x.months) > 1
+ORDER BY amount_not_billed DESC, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/4-domain-date-jumped.sql' AS query_file FROM (
+SELECT x.item_id AS domain_id, x.userid AS client_id, x.domain, x.period_months AS cycle_months, x.months AS months_paid, x.paid_period AS last_paid_period, x.nextduedate,
+       FLOOR((TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) - x.months) / x.period_months) AS periods_skipped,
+       FLOOR((TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) - x.months) / x.period_months) * x.amount AS amount_not_billed,
+       (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+        FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+        WHERE it.type IN ('Domain', 'DomainRegister') AND it.relid = x.item_id AND it.duedate > x.paid_period AND it.duedate < x.nextduedate) AS skipped_invoices
+FROM (
+  SELECT d.id AS item_id, d.userid, d.domain, d.recurringamount AS amount, d.nextduedate, l.paid_period, d.registrationperiod * 12 AS period_months,
+         d.registrationperiod * 12 * GREATEST(1, ROUND(l.paid_amount / d.recurringamount)) AS months
+  FROM tbldomains d
+  JOIN (
+    SELECT it.relid, MAX(it.duedate) AS paid_period,
+           CAST(SUBSTRING_INDEX(GROUP_CONCAT(it.amount ORDER BY it.duedate DESC, it.amount DESC), ',', 1) AS DECIMAL(16,2)) AS paid_amount
+    FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid AND i.status = 'Paid'
+    WHERE it.type IN ('Domain', 'DomainRegister') AND it.duedate > '1000-01-01'
+    GROUP BY it.relid
+  ) l ON l.relid = d.id
+  WHERE d.status = 'Active' AND d.recurringamount > 0 AND d.registrationperiod > 0
+) x
+WHERE FLOOR((TIMESTAMPDIFF(MONTH, x.paid_period, x.nextduedate + INTERVAL 7 DAY) - x.months) / x.period_months) > 0
+ORDER BY amount_not_billed DESC, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/5-invoice-marked-paid-twice.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.status, i.total, l.times_marked_paid, l.first_time, l.last_time,
+       (SELECT COUNT(*) FROM tblaccounts t WHERE t.invoiceid = i.id AND t.amountin > 0) AS payments,
+       (SELECT GROUP_CONCAT(DISTINCT CONCAT(it.type, ' ', it.relid) ORDER BY it.type, it.relid SEPARATOR ', ')
+        FROM tblinvoiceitems it
+        WHERE it.invoiceid = i.id AND it.type IN ('Hosting', 'Addon', 'Domain')) AS renews
+FROM (
+  SELECT CAST(SUBSTRING(description, LOCATE(' ID: ', description) + 5) AS UNSIGNED) AS invoice_id,
+         COUNT(*) AS times_marked_paid, MIN(date) AS first_time, MAX(date) AS last_time
+  FROM tblactivitylog
+  WHERE description LIKE 'Invoice Marked Paid - Invoice ID: %'
+  GROUP BY invoice_id
+  HAVING COUNT(*) > 1
+) l
+JOIN tblinvoices i ON i.id = l.invoice_id
+WHERE EXISTS (SELECT 1 FROM tblinvoiceitems it WHERE it.invoiceid = i.id AND it.type IN ('Hosting', 'Addon', 'Domain'))
+ORDER BY l.last_time DESC, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/6-next-period-will-not-be-billed.sql' AS query_file FROM (
+SELECT x.kind, x.item_id, x.client_id, x.name, x.amount, x.nextduedate, x.nextinvoicedate, x.invoices AS invoice_status
+FROM (
+  SELECT 'service' AS kind, h.id AS item_id, h.userid AS client_id, h.domain AS name, h.amount, h.nextduedate, h.nextinvoicedate,
+         (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+          FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+          WHERE it.type = 'Hosting' AND it.relid = h.id AND it.duedate = h.nextduedate) AS invoices
+  FROM tblhosting h
+  WHERE h.domainstatus = 'Active' AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  UNION ALL
+  SELECT 'addon' AS kind, a.id, a.userid, COALESCE(NULLIF(a.name, ''), d.name), a.recurring, a.nextduedate, a.nextinvoicedate,
+         (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+          FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+          WHERE it.type = 'Addon' AND it.relid = a.id AND it.duedate = a.nextduedate) AS invoices
+  FROM tblhostingaddons a LEFT JOIN tbladdons d ON d.id = a.addonid
+  WHERE a.status = 'Active' AND a.billingcycle NOT IN ('Free Account', 'Free', 'One Time')
+  UNION ALL
+  SELECT 'domain' AS kind, d.id, d.userid, d.domain, d.recurringamount, d.nextduedate, d.nextinvoicedate,
+         (SELECT GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ')
+          FROM tblinvoiceitems it JOIN tblinvoices i ON i.id = it.invoiceid
+          WHERE it.type IN ('Domain', 'DomainRegister', 'DomainTransfer') AND it.relid = d.id AND it.duedate = d.nextduedate) AS invoices
+  FROM tbldomains d
+  WHERE d.status = 'Active' AND d.donotrenew = 0
+) x
+WHERE x.amount > 0 AND x.nextduedate >= CURDATE()
+  AND ((x.invoices IS NULL AND x.nextinvoicedate > x.nextduedate) OR x.invoices = 'Cancelled')
+ORDER BY x.nextduedate, x.kind, x.item_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'skipped-billing-periods/7-never-paid-and-not-overdue.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.amount, h.billingcycle, h.regdate, h.nextduedate,
+       GROUP_CONCAT(DISTINCT i.status ORDER BY i.status SEPARATOR ', ') AS invoices
+FROM tblhosting h
+LEFT JOIN tblinvoiceitems it ON it.type = 'Hosting' AND it.relid = h.id
+LEFT JOIN tblinvoices i ON i.id = it.invoiceid
+WHERE h.domainstatus = 'Active' AND h.amount > 0 AND h.nextduedate >= CURDATE() AND h.regdate > '1000-01-01'
+  AND h.regdate + INTERVAL CASE h.billingcycle WHEN 'Monthly' THEN 1 WHEN 'Quarterly' THEN 3 WHEN 'Semi-Annually' THEN 6 WHEN 'Annually' THEN 12 WHEN 'Biennially' THEN 24 WHEN 'Triennially' THEN 36 END MONTH < CURDATE()
+GROUP BY h.id, h.userid, h.domain, h.amount, h.billingcycle, h.regdate, h.nextduedate
+HAVING COALESCE(SUM(i.status = 'Paid'), 0) = 0
+ORDER BY h.regdate, h.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'ssl-not-issued/1-paid-not-issued.sql' AS query_file FROM (
 SELECT s.id AS ssl_order_id, h.userid AS client_id, h.id AS service_id, NULLIF(s.addon_id, 0) AS addon_id,
        CASE WHEN s.addon_id > 0 THEN COALESCE(NULLIF(ha.name, ''), a.name) ELSE p.name END AS product, h.domain,
