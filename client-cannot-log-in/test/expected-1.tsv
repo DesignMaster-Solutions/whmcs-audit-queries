@@ -1,0 +1,5 @@
+client_id	status	profile_email	user_id	login_email	last_login	other_user_id	active_services
+2	Inactive	taken@two.example	11	old@two.example	NULL	20	0
+50	Active	 a@fifty.example	51	owner@fifty.example	NULL	50	0
+6	Active	new@six.example	16	old@six.example	NULL	NULL	2
+1	Active	new@one.example	10	old@one.example	2026-03-01 10:00:00	NULL	1

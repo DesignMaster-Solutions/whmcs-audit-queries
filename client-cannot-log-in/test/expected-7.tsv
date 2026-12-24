@@ -1,0 +1,4 @@
+ban_id	banned_ip	reason	expires	user_id	login_email	last_ip	last_login
+2	203.0.*.*	Range	2099-01-01 00:00:00	70	a@seventy.example	203.0.113.7	2026-06-01 09:00:00
+1	203.0.113.7	Failed logins	2099-01-02 00:00:00	70	a@seventy.example	203.0.113.7	2026-06-01 09:00:00
+5	*	Everything	2099-01-03 00:00:00	70	a@seventy.example	203.0.113.7	2026-06-01 09:00:00

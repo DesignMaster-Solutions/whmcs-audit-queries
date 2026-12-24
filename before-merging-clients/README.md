@@ -26,6 +26,8 @@ On our Brazilian install query 4 returns two groups, one with two accounts and o
 5. Take a database backup, then merge from the client's Summary tab.
 6. Run query 1 again. The kept account should hold the sum of both.
 
+Accounts whose owner cannot log in are often why a second one exists: [../client-cannot-log-in](../client-cannot-log-in/).
+
 ## Test
 
 `../test.sh` loads [test/fixture.sql](test/fixture.sql) (synthetic: one pair for queries 1 and 2, a pair that shares only a tax ID, a pair in two currencies, plus the ones that must not match: two accounts with no e-mail, a placeholder tax ID made of zeros, a dot outside Gmail, a duplicate with no money on it) and compares each query with `test/expected-N.tsv`.

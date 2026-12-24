@@ -1,0 +1,4 @@
+client_id	status	profile_email	other_logins	active_services
+32	Inactive	a@thirtytwo.example	2	1
+30	Active	a@thirty.example	0	0
+31	Active	a@thirtyone.example	1	0

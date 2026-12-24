@@ -447,6 +447,85 @@ WHERE i.status = 'Unpaid' AND i.total > 0 AND i.duedate < CURDATE()
 ORDER BY i.duedate, i.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/1-login-email-is-not-the-profile-email.sql' AS query_file FROM (
+SELECT c.id AS client_id, c.status, c.email AS profile_email, u.id AS user_id, u.email AS login_email, u.last_login,
+       o.id AS other_user_id,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services
+FROM tblclients c
+JOIN tblusers_clients uc ON uc.client_id = c.id AND uc.owner = 1
+JOIN tblusers u ON u.id = uc.auth_user_id
+LEFT JOIN tblusers o ON o.email = TRIM(c.email)
+WHERE c.status <> 'Closed' AND TRIM(c.email) <> u.email
+ORDER BY other_user_id IS NULL, active_services DESC, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/2-account-with-no-owner.sql' AS query_file FROM (
+SELECT c.id AS client_id, c.status, c.email AS profile_email,
+       (SELECT COUNT(*) FROM tblusers_clients uc JOIN tblusers u ON u.id = uc.auth_user_id WHERE uc.client_id = c.id) AS other_logins,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services
+FROM tblclients c
+WHERE c.status <> 'Closed'
+  AND NOT EXISTS (SELECT 1 FROM tblusers_clients uc JOIN tblusers u ON u.id = uc.auth_user_id
+                  WHERE uc.client_id = c.id AND uc.owner = 1)
+ORDER BY active_services DESC, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/3-login-with-no-password.sql' AS query_file FROM (
+SELECT u.id AS user_id, u.email AS login_email, uc.client_id, uc.owner, u.created_at
+FROM tblusers u
+JOIN tblusers_clients uc ON uc.auth_user_id = u.id
+JOIN tblclients c ON c.id = uc.client_id AND c.status <> 'Closed'
+WHERE u.password = ''
+ORDER BY uc.owner DESC, u.id, uc.client_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/4-login-opens-no-account.sql' AS query_file FROM (
+SELECT u.id AS user_id, u.email AS login_email, u.last_login, m.client_id, m.address_is_on
+FROM tblusers u
+JOIN (
+  SELECT c.id AS client_id, TRIM(c.email) AS email, 'profile' AS address_is_on
+  FROM tblclients c WHERE c.status <> 'Closed'
+  UNION
+  SELECT c.id, TRIM(k.email), 'contact'
+  FROM tblcontacts k JOIN tblclients c ON c.id = k.userid AND c.status <> 'Closed'
+  WHERE TRIM(k.email) <> TRIM(c.email)
+) m ON m.email = u.email
+WHERE NOT EXISTS (SELECT 1 FROM tblusers_clients uc JOIN tblclients c ON c.id = uc.client_id WHERE uc.auth_user_id = u.id)
+ORDER BY m.address_is_on DESC, u.id, m.client_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/5-old-sub-account-with-no-login.sql' AS query_file FROM (
+SELECT k.id AS contact_id, k.userid AS client_id, k.email AS contact_email, u.id AS user_id
+FROM tblcontacts k
+JOIN tblclients c ON c.id = k.userid AND c.status <> 'Closed'
+LEFT JOIN tblusers u ON u.email = TRIM(k.email)
+WHERE k.subaccount = 1
+  AND NOT EXISTS (SELECT 1 FROM tblusers_clients uc WHERE uc.client_id = k.userid AND uc.auth_user_id = u.id)
+ORDER BY k.userid, k.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/6-invitation-expired.sql' AS query_file FROM (
+SELECT i.client_id, i.email AS invited_email, MAX(i.created_at) AS last_invited, COUNT(*) AS invitations
+FROM tbluser_invites i
+JOIN tblclients c ON c.id = i.client_id AND c.status <> 'Closed'
+WHERE i.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM tblusers_clients uc JOIN tblusers u ON u.id = uc.auth_user_id
+                  WHERE uc.client_id = i.client_id AND u.email = i.email)
+GROUP BY i.client_id, i.email
+HAVING MAX(i.accepted_at) IS NULL AND MAX(i.created_at) < NOW() - INTERVAL 7 DAY
+ORDER BY last_invited DESC, i.client_id, i.email
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'client-cannot-log-in/7-client-on-a-banned-ip.sql' AS query_file FROM (
+SELECT b.id AS ban_id, b.ip AS banned_ip, b.reason, b.expires, u.id AS user_id, u.email AS login_email, u.last_ip, u.last_login
+FROM tblbannedips b
+JOIN tblusers u ON u.last_ip <> '' AND u.last_ip LIKE REPLACE(b.ip, '*', '%')
+WHERE b.expires > NOW()
+  AND EXISTS (SELECT 1 FROM tblusers_clients uc JOIN tblclients c ON c.id = uc.client_id AND c.status <> 'Closed'
+              WHERE uc.auth_user_id = u.id)
+ORDER BY b.expires, b.id, u.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'client-email-typos/1-mistyped-provider.sql' AS query_file FROM (
 SELECT c.id, c.email, c.status,
        (SELECT COUNT(*) FROM tblhosting h WHERE h.userid = c.id AND h.domainstatus = 'Active') AS active_services,
