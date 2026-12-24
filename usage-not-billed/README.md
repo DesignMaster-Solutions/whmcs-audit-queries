@@ -44,6 +44,7 @@ We ran the eight queries on two live installs on WHMCS 9.1, both on cPanel.
 - Query 8 reads the list the Tenant Usage Metrics task stores, twice a day, for cPanel, Plesk and DirectAdmin. It matches on the main domain, so a changed main domain and a reseller's own customers are listed too. For a server that is no longer read it shows the last list, so check `last_seen`.
 - Queries 1 and 2 use the last reading. WHMCS keeps one, not a history.
 - Query 2 does not know about a [Disk Space or Bandwidth option](https://docs.whmcs.com/9-1/billing-and-invoicing/overage-billing/) that raises the limit of one service. It also looks for the word "Overage", so with invoices in another language it lists charged clients too.
+- Neither of our installs has metric billing on, so we have not seen queries 1, 6 and 7 read a real metric setting. If a metric is on in your product and query 6 or 7 ignores it, [tell us](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
 - Whether a metric has a price is not checked. Open the product's Module Settings tab for that.
 - Add-ons with metrics are not covered, only products.
 
