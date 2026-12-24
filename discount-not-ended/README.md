@@ -45,6 +45,7 @@ For query 5, set the discounted amount the same way, and decide what to do about
 
 ## Related
 
+- The open invoice does not match the price of the service: [invoice-amount-wrong](../invoice-amount-wrong/)
 - Codes that are still open and make orders free: [free-promo-codes](../free-promo-codes/)
 - Clients under today's price for any other reason: [old-price-clients](../old-price-clients/)
 - Guide: [Find the promo codes that make orders free](https://www.designmastersolutions.com/whmcs-addons/find-free-promo-codes/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

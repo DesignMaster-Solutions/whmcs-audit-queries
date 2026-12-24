@@ -1,0 +1,5 @@
+invoice_id	status	client_id	date	duedate	taxrate	taxrate2	tax_on_invoice	rates_in_your_rules
+42	Draft	52	2026-01-02	2026-01-08	20.000	7.000	27.00	5.000, 20.000
+41	Unpaid	51	2026-01-02	2026-01-09	17.500	0.000	17.50	5.000, 20.000
+45	Payment Pending	55	2026-01-02	2026-01-10	5.000	0.000	5.00	5.000, 20.000
+46	Collections	56	2026-01-02	2026-01-11	20.000	20.000	40.00	5.000, 20.000

@@ -1,0 +1,7 @@
+invoice_id	status	service_id	client_id	domain	billingcycle	period_starts	invoiced	recurring_now	difference
+4	Unpaid	4	14	promoend.test	Monthly	2026-06-10	70.00	100.00	30.00
+2	Unpaid	2	12	lowered.test	Annually	2026-06-10	100.00	80.00	-20.00
+1	Unpaid	1	11	raised.test	Monthly	2026-06-10	10.00	15.00	5.00
+23	Collections	13	23	collect.test	Monthly	2026-06-10	10.00	13.00	3.00
+22	Payment Pending	12	22	pending.test	Monthly	2026-06-10	10.00	12.00	2.00
+21	Draft	11	21	draft.test	Monthly	2026-06-10	10.00	11.00	1.00

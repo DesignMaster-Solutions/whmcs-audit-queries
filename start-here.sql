@@ -1360,6 +1360,94 @@ HAVING renewing_at_zero > 0
 ORDER BY p.code
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/1-service-at-an-old-price.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, h.id AS service_id, h.userid AS client_id, h.domain, h.billingcycle, it.duedate AS period_starts,
+       SUM(it.amount) AS invoiced, h.amount AS recurring_now, h.amount - SUM(it.amount) AS difference
+FROM tblinvoices i
+JOIN tblinvoiceitems it ON it.invoiceid = i.id AND it.type IN ('Hosting', 'PromoHosting')
+JOIN tblhosting h ON h.id = it.relid AND h.nextduedate = it.duedate
+WHERE i.status IN ('Draft', 'Unpaid', 'Payment Pending', 'Collections')
+  AND h.domainstatus IN ('Active', 'Suspended') AND h.billingcycle NOT IN ('Free Account', 'One Time')
+  AND it.duedate > h.regdate -- the first invoice has its own price: setup fee, prorated days, one-time discount
+GROUP BY i.id, i.status, h.id, h.userid, h.domain, h.billingcycle, it.duedate, h.amount
+HAVING SUM(it.amount) <> h.amount
+ORDER BY ABS(h.amount - SUM(it.amount)) DESC, i.id, h.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/2-addon-at-an-old-price.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, a.id AS addon_id, a.hostingid AS service_id, a.userid AS client_id, COALESCE(NULLIF(a.name, ''), d.name) AS addon,
+       a.billingcycle, it.duedate AS period_starts, it.amount AS invoiced, a.recurring AS recurring_now, a.recurring - it.amount AS difference
+FROM tblinvoices i
+JOIN tblinvoiceitems it ON it.invoiceid = i.id AND it.type = 'Addon'
+JOIN tblhostingaddons a ON a.id = it.relid AND a.nextduedate = it.duedate
+LEFT JOIN tbladdons d ON d.id = a.addonid
+WHERE i.status IN ('Draft', 'Unpaid', 'Payment Pending', 'Collections')
+  AND a.status IN ('Active', 'Suspended') AND a.billingcycle NOT IN ('Free Account', 'Free', 'One Time')
+  AND it.duedate > a.regdate -- the first invoice has its own price: setup fee, prorated days
+  AND it.amount <> a.recurring
+ORDER BY ABS(a.recurring - it.amount) DESC, i.id, a.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/3-domain-at-an-old-price.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, d.id AS domain_id, d.userid AS client_id, d.domain, d.registrationperiod AS years, it.duedate AS period_starts,
+       SUM(it.amount) AS invoiced, d.recurringamount AS recurring_now, d.recurringamount - SUM(it.amount) AS difference
+FROM tblinvoices i
+JOIN tblinvoiceitems it ON it.invoiceid = i.id AND it.type IN ('Domain', 'PromoDomain')
+JOIN tbldomains d ON d.id = it.relid AND d.nextduedate = it.duedate
+WHERE i.status IN ('Draft', 'Unpaid', 'Payment Pending', 'Collections')
+  AND d.status IN ('Active', 'Grace', 'Redemption', 'Expired')
+GROUP BY i.id, i.status, d.id, d.userid, d.domain, d.registrationperiod, it.duedate, d.recurringamount
+HAVING SUM(it.amount) <> d.recurringamount
+ORDER BY ABS(d.recurringamount - SUM(it.amount)) DESC, i.id, d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/4-open-with-an-old-tax-rate.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, i.userid AS client_id, i.date, i.duedate, i.taxrate, i.taxrate2, i.tax + i.tax2 AS tax_on_invoice,
+       (SELECT GROUP_CONCAT(DISTINCT t.taxrate ORDER BY t.taxrate SEPARATOR ', ') FROM tbltax t) AS rates_in_your_rules
+FROM tblinvoices i
+WHERE i.status IN ('Draft', 'Unpaid', 'Payment Pending', 'Collections')
+  AND ((i.taxrate > 0 AND NOT EXISTS (SELECT 1 FROM tbltax t WHERE t.level = 1 AND t.taxrate = i.taxrate))
+    OR (i.taxrate2 > 0 AND NOT EXISTS (SELECT 1 FROM tbltax t WHERE t.level = 2 AND t.taxrate = i.taxrate2)))
+ORDER BY i.duedate, i.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/5-lines-do-not-add-up.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, i.userid AS client_id, i.date, COUNT(it.id) AS `lines`, COALESCE(SUM(it.amount), 0) AS lines_total,
+       i.subtotal, i.tax + i.tax2 AS tax, i.credit, i.total
+FROM tblinvoices i
+LEFT JOIN tblinvoiceitems it ON it.invoiceid = i.id
+WHERE i.status NOT IN ('Draft', 'Cancelled')
+GROUP BY i.id, i.status, i.userid, i.date, i.subtotal, i.tax, i.tax2, i.credit, i.total
+HAVING ABS(COALESCE(SUM(it.amount), 0) - i.subtotal) > 0.01 * COUNT(it.id)
+   AND ABS(COALESCE(SUM(it.amount), 0) - i.subtotal - i.tax - i.tax2) > 0.01 * COUNT(it.id)
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/6-total-is-not-subtotal-plus-tax.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.status, i.userid AS client_id, i.date, i.subtotal, i.tax, i.tax2, i.credit, i.total,
+       i.subtotal + i.tax + i.tax2 - i.credit AS total_should_be
+FROM tblinvoices i
+WHERE i.status NOT IN ('Draft', 'Cancelled')
+  AND i.total <> i.subtotal + i.tax + i.tax2 - i.credit
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'invoice-amount-wrong/7-tax-does-not-match-the-rate.sql' AS query_file FROM (
+SELECT x.invoice_id, x.status, x.client_id, x.date, x.taxrate, x.taxed_lines, x.tax,
+       ROUND(x.taxed_lines * x.taxrate / 100, 2) AS tax_if_added, ROUND(x.taxed_lines * x.taxrate / (100 + x.taxrate), 2) AS tax_if_included
+FROM (
+  SELECT i.id AS invoice_id, i.status, i.userid AS client_id, i.date, i.taxrate, i.tax, COUNT(it.id) AS n,
+         COALESCE(SUM(CASE WHEN it.taxed = 1 THEN it.amount END), 0) AS taxed_lines
+  FROM tblinvoices i
+  LEFT JOIN tblinvoiceitems it ON it.invoiceid = i.id
+  WHERE i.status NOT IN ('Draft', 'Cancelled') AND i.taxrate2 = 0 AND i.tax2 = 0
+  GROUP BY i.id, i.status, i.userid, i.date, i.taxrate, i.tax
+) x
+WHERE ABS(x.tax - x.taxed_lines * x.taxrate / 100) > 0.01 * x.n
+  AND ABS(x.tax - x.taxed_lines * x.taxrate / (100 + x.taxrate)) > 0.01 * x.n
+ORDER BY x.invoice_id DESC
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'invoice-numbers/1-same-number-on-two-invoices.sql' AS query_file FROM (
 SELECT i.invoicenum, COUNT(*) AS invoices, COUNT(DISTINCT i.userid) AS clients,
        GROUP_CONCAT(CONCAT(i.id, ' ', i.status) ORDER BY i.id SEPARATOR ', ') AS invoice_ids

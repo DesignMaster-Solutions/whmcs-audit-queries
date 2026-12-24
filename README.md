@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 199 checks
+## Start here: one paste, 206 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -54,6 +54,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [free-billing-cycles](free-billing-cycles/) | Products and add-ons with a billing cycle priced at 0.00, per currency, hidden ones included |
 | [free-domain-renewals](free-domain-renewals/) | Free domains no active plan covers any more: you pay the registrar for nothing, or the domain expires because WHMCS skips the renewal |
 | [free-promo-codes](free-promo-codes/) | Promo codes that make orders or every renewal free, and the services already renewing at 0.00 because of one |
+| [invoice-amount-wrong](invoice-amount-wrong/) | Open invoices still at the old price or the old tax rate, lines that do not add up to the total, tax that does not match its own rate |
 | [invoice-numbers](invoice-numbers/) | The same invoice number on two invoices, numbers missing from the sequence, paid invoices with no number, a counter about to repeat |
 | [late-fees](late-fees/) | Late fees charged on the due date or twice, invoices left open only by the fee, fees that never came in, late invoices with no fee |
 | [mass-payment](mass-payment/) | Mass Payment leftovers: the extra invoice still open after the originals were paid, the same invoice on several, originals still unpaid or paid twice, credit that never reached the invoice |

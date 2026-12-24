@@ -1,0 +1,4 @@
+invoice_id	status	client_id	date	subtotal	tax	tax2	credit	total	total_should_be
+84	Paid	94	2026-03-01	100.00	20.00	5.00	0.00	120.00	125.00
+83	Paid	93	2026-03-01	100.00	20.00	0.00	0.00	100.00	120.00
+82	Unpaid	92	2026-03-01	100.00	0.00	0.00	25.00	100.00	75.00

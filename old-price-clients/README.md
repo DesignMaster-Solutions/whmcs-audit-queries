@@ -30,6 +30,7 @@ Limits: the saved amount includes paid configurable options, so they can hide a 
 
 ## Full guide and the addon
 
+- The price is right on the service and old on the open invoice: [invoice-amount-wrong](../invoice-amount-wrong/)
 - Upgraded and still billed the old product's price: [upgrades-not-applied](../upgrades-not-applied/)
 - Low price left behind by a promo code: [discount-not-ended](../discount-not-ended/)
 - Step-by-step guide: [Find the WHMCS clients still paying an old price](https://www.designmastersolutions.com/whmcs-addons/whmcs-old-price-clients/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
