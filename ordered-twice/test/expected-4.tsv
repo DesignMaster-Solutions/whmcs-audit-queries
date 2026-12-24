@@ -1,0 +1,3 @@
+domain_name	live_records	clients	records
+grace.example	2	2	client 2 #3 Grace enom 15.00 due 2026-01-01, client 3 #4 Redemption enom 15.00 due 2026-01-01
+listed.example	2	1	client 1 #1 Active enom 15.00 due 2026-05-01, client 1 #2 Active no registrar 15.00 due 2026-06-01

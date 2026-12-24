@@ -46,6 +46,7 @@ WHMCS can only create, suspend or terminate an account if it knows which server 
 
 ## Related
 
+- Two paid plans on one domain, whatever the server: [ordered-twice](../ordered-twice/)
 - Orders that were paid and never set up: [paid-but-pending](../paid-but-pending/)
 - Terminations the server refused: [not-terminated](../not-terminated/)
 - Guide: [Find clients who paid and are still suspended](https://www.designmastersolutions.com/whmcs-addons/find-paid-but-suspended/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

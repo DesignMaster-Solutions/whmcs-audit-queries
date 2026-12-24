@@ -51,6 +51,7 @@ Two live installs, both on WHMCS 9.1. One has 120 upgrades and downgrades since 
 
 ## Related
 
+- The client ordered the bigger plan as a new service and still pays for the old one: [ordered-twice](../ordered-twice/)
 - New orders paid and never set up: [paid-but-pending](../paid-but-pending/)
 - Clients left on an old price after an increase: [old-price-clients](../old-price-clients/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

@@ -1,0 +1,3 @@
+client_id	service_id	domain	addon	live_addons	billed_in_total	newest_since	addons
+13	70	addons.example	Extra support	2	16.00	2025-03-01	#3 Monthly 8.00 due 2026-02-01, #4 Monthly 8.00 due 2026-02-01
+13	70	addons.example	Daily backup	2	10.00	2025-02-01	#1 Monthly 5.00 due 2026-02-01, #2 Monthly 5.00 due 2026-02-01

@@ -1,0 +1,7 @@
+item	client_id	name	pending_id	live_id	invoice_id	duedate	invoice_total
+domain	6	reorder-late.example	15	14	106	2026-01-01	15.00
+service	11	again.example	52	50	100	2026-01-02	10.00
+service	11	www.held.example	53	54	101	2026-01-02	10.00
+domain	6	reorder.example	12	11	104	2026-01-03	15.00
+domain	6	reorder.example	13	11	105	2026-01-03	15.00
+domain	6	reorder-lost.example	17	16	107	2026-01-04	15.00

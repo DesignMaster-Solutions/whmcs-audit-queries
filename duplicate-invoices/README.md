@@ -2,7 +2,7 @@
 
 A client opens two invoices for the same month. Most of the time one of four things happened: the daily tasks ran twice, a failed run left a blank invoice behind, a service or add-on date was moved while its invoice was still open, or a registrar sync moved a domain date after the renewal invoice existed. These read-only queries find each cause.
 
-Two invoices with the same invoice number are a different problem: see [invoice-numbers](../invoice-numbers/). The plain case, the same period on two invoices, is [duplicate-payments/3-same-period-on-two-invoices.sql](../duplicate-payments/3-same-period-on-two-invoices.sql). Start there, then use this folder to find out why it happened.
+Two different services for the same site, each with its own invoice, mean the client ordered twice: see [ordered-twice](../ordered-twice/). Two invoices with the same invoice number are a different problem: see [invoice-numbers](../invoice-numbers/). The plain case, the same period on two invoices, is [duplicate-payments/3-same-period-on-two-invoices.sql](../duplicate-payments/3-same-period-on-two-invoices.sql). Start there, then use this folder to find out why it happened.
 
 | Query | What a row means |
 |---|---|

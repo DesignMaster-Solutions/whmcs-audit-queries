@@ -1,0 +1,4 @@
+client_id	site	kind	live_services	newest_since	services
+3	upgraded.example	cpanel	2	2025-06-01	#6 Starter Monthly 10.00 due 2026-02-01, #7 Reseller Monthly 30.00 due 2026-02-01
+3	care.example	group 3	2	2025-05-01	#8 Care Basic Monthly 20.00 due 2026-02-01, #9 Care Plus Monthly 40.00 due 2026-02-01
+4	moved.example	cpanel	2	2024-02-01	#10 Starter Monthly 10.00 due 2026-02-01, #14 Business Monthly 25.00 due 2026-02-01

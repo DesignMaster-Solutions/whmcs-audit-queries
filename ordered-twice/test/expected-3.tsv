@@ -1,0 +1,3 @@
+site	kind	clients	newest_since	services
+moved.example	cpanel	2	2025-07-01	client 4 #10 Starter Monthly 10.00 due 2026-02-01, client 5 #11 Business Monthly 25.00 due 2026-02-01, client 4 #14 Business Monthly 25.00 due 2026-02-01
+carried.example	group 3	2	2025-04-01	client 4 #12 Care Basic Monthly 20.00 due 2026-02-01, client 5 #13 Care Basic Monthly 20.00 due 2026-02-01

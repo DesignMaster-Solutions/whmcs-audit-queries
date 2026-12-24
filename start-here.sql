@@ -1708,6 +1708,106 @@ WHERE a.status = 'Active' AND COALESCE(g.discountpercent, 0) = 0
 ORDER BY ad.name, a.recurring, a.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/1-same-plan-same-site.sql' AS query_file FROM (
+SELECT client_id, site, product, COUNT(*) AS live_services, SUM(amount) AS billed_in_total, MAX(regdate) AS newest_since,
+       GROUP_CONCAT(CONCAT('#', id, ' ', billingcycle, ' ', amount, ' due ', nextduedate) ORDER BY id SEPARATOR ', ') AS services
+FROM (
+  SELECT h.id, h.userid AS client_id, h.packageid, p.name AS product, h.amount, h.billingcycle, h.regdate, h.nextduedate,
+         TRIM(LEADING 'www.' FROM LOWER(TRIM(h.domain))) AS site
+  FROM tblhosting h
+  JOIN tblproducts p ON p.id = h.packageid
+  WHERE h.domainstatus IN ('Active', 'Suspended') AND h.domain <> ''
+    AND h.amount > 0 AND h.billingcycle NOT IN ('Free Account', 'One Time')
+) AS s
+GROUP BY client_id, site, packageid, product
+HAVING COUNT(*) > 1
+ORDER BY newest_since DESC, client_id, site, product
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/2-old-plan-still-billed.sql' AS query_file FROM (
+SELECT client_id, site, kind, COUNT(*) AS live_services, MAX(regdate) AS newest_since,
+       GROUP_CONCAT(CONCAT('#', id, ' ', product, ' ', billingcycle, ' ', amount, ' due ', nextduedate) ORDER BY id SEPARATOR ', ') AS services
+FROM (
+  SELECT h.id, h.userid AS client_id, h.packageid, p.name AS product, h.amount, h.billingcycle, h.regdate, h.nextduedate,
+         TRIM(LEADING 'www.' FROM LOWER(TRIM(h.domain))) AS site,
+         CASE WHEN p.servertype <> '' THEN p.servertype ELSE CONCAT('group ', p.gid) END AS kind
+  FROM tblhosting h
+  JOIN tblproducts p ON p.id = h.packageid
+  WHERE h.domainstatus IN ('Active', 'Suspended') AND h.domain <> ''
+    AND h.amount > 0 AND h.billingcycle NOT IN ('Free Account', 'One Time')
+) AS s
+GROUP BY client_id, site, kind
+HAVING COUNT(DISTINCT packageid) > 1
+ORDER BY newest_since DESC, client_id, site, kind
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/3-two-clients-one-site.sql' AS query_file FROM (
+SELECT site, kind, COUNT(DISTINCT client_id) AS clients, MAX(regdate) AS newest_since,
+       GROUP_CONCAT(CONCAT('client ', client_id, ' #', id, ' ', product, ' ', billingcycle, ' ', amount, ' due ', nextduedate) ORDER BY id SEPARATOR ', ') AS services
+FROM (
+  SELECT h.id, h.userid AS client_id, p.name AS product, h.amount, h.billingcycle, h.regdate, h.nextduedate,
+         TRIM(LEADING 'www.' FROM LOWER(TRIM(h.domain))) AS site,
+         CASE WHEN p.servertype <> '' THEN p.servertype ELSE CONCAT('group ', p.gid) END AS kind
+  FROM tblhosting h
+  JOIN tblproducts p ON p.id = h.packageid
+  WHERE h.domainstatus IN ('Active', 'Suspended') AND h.domain <> ''
+    AND h.amount > 0 AND h.billingcycle NOT IN ('Free Account', 'One Time')
+) AS s
+GROUP BY site, kind
+HAVING COUNT(DISTINCT client_id) > 1
+ORDER BY newest_since DESC, site, kind
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/4-domain-listed-twice.sql' AS query_file FROM (
+SELECT LOWER(TRIM(d.domain)) AS domain_name, COUNT(*) AS live_records, COUNT(DISTINCT d.userid) AS clients,
+       GROUP_CONCAT(CONCAT('client ', d.userid, ' #', d.id, ' ', d.status, ' ', COALESCE(NULLIF(d.registrar, ''), 'no registrar'), ' ',
+                           d.recurringamount, ' due ', d.nextduedate) ORDER BY d.id SEPARATOR ', ') AS records
+FROM tbldomains d
+WHERE d.status IN ('Active', 'Grace', 'Redemption') AND d.donotrenew = 0
+GROUP BY LOWER(TRIM(d.domain))
+HAVING COUNT(*) > 1
+ORDER BY domain_name
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/5-addon-twice-on-one-service.sql' AS query_file FROM (
+SELECT h.userid AS client_id, a.hostingid AS service_id, h.domain, COALESCE(MAX(p.name), MAX(a.name)) AS addon, COUNT(*) AS live_addons,
+       SUM(a.recurring) AS billed_in_total, MAX(a.regdate) AS newest_since,
+       GROUP_CONCAT(CONCAT('#', a.id, ' ', a.billingcycle, ' ', a.recurring, ' due ', a.nextduedate) ORDER BY a.id SEPARATOR ', ') AS addons
+FROM tblhostingaddons a
+JOIN tblhosting h ON h.id = a.hostingid
+LEFT JOIN tbladdons p ON p.id = a.addonid
+WHERE a.status IN ('Active', 'Suspended') AND a.recurring > 0 AND a.billingcycle NOT IN ('Free', 'Free Account', 'One Time')
+GROUP BY h.userid, a.hostingid, h.domain, a.addonid, CASE WHEN a.addonid = 0 THEN a.name ELSE '' END
+HAVING COUNT(*) > 1
+ORDER BY newest_since DESC, service_id, addon
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'ordered-twice/6-pending-copy-with-open-invoice.sql' AS query_file FROM (
+SELECT c.item, c.client_id, c.name, c.pending_id, c.live_id, i.id AS invoice_id, i.duedate, i.total AS invoice_total
+FROM (
+  SELECT 'service' AS item, h.userid AS client_id, LOWER(TRIM(h.domain)) AS name, h.id AS pending_id, MIN(g.id) AS live_id
+  FROM tblhosting h
+  JOIN tblhosting g ON g.userid = h.userid AND g.packageid = h.packageid
+   AND TRIM(LEADING 'www.' FROM LOWER(TRIM(g.domain))) = TRIM(LEADING 'www.' FROM LOWER(TRIM(h.domain)))
+  WHERE h.domainstatus = 'Pending' AND g.domainstatus IN ('Active', 'Suspended') AND h.domain <> ''
+  GROUP BY h.userid, h.domain, h.id
+  UNION ALL
+  SELECT 'domain', d.userid, LOWER(TRIM(d.domain)), d.id, MIN(e.id)
+  FROM tbldomains d
+  JOIN tbldomains e ON e.userid = d.userid AND LOWER(TRIM(e.domain)) = LOWER(TRIM(d.domain))
+  WHERE d.status IN ('Pending', 'Pending Registration', 'Pending Transfer') AND e.status IN ('Active', 'Grace', 'Redemption')
+  GROUP BY d.userid, d.domain, d.id
+) AS c
+JOIN (
+  SELECT DISTINCT invoiceid, relid, CASE WHEN type = 'Hosting' THEN 'service' ELSE 'domain' END AS item
+  FROM tblinvoiceitems
+  WHERE type IN ('Hosting', 'DomainRegister', 'DomainTransfer')
+) AS x ON x.relid = c.pending_id AND x.item = c.item
+JOIN tblinvoices i ON i.id = x.invoiceid
+WHERE i.status IN ('Unpaid', 'Payment Pending', 'Overdue', 'Collections')
+ORDER BY i.duedate, i.id, c.pending_id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'paid-but-pending/1-service-paid-still-pending.sql' AS query_file FROM (
 SELECT h.id, h.userid, h.domain, p.name AS product, p.autosetup AS setup_rule,
        h.orderid AS order_id, o.status AS order_status, MIN(i.id) AS invoice_id, MIN(i.datepaid) AS paid_on
