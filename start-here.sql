@@ -639,6 +639,87 @@ WHERE reg.id IS NULL OR ren.id IS NULL
 ORDER BY cur.code, t.extension
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/1-version-not-patched.sql' AS query_file FROM (
+SELECT v.version AS installed_version,
+       CASE WHEN v.branch = 9001 THEN '9.1.3' WHEN v.branch = 9000 THEN '9.0.11' WHEN v.branch = 8013 THEN '8.13.9' ELSE 'no fix listed for this branch' END AS fixed_in
+FROM (
+  SELECT value AS version,
+         SUBSTRING_INDEX(value, '.', 1) * 1000 + SUBSTRING_INDEX(SUBSTRING_INDEX(value, '.', 2), '.', -1) AS branch,
+         CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(value, '-', 1), '.', 3), '.', -1) AS UNSIGNED) AS patch
+  FROM tblconfiguration WHERE setting = 'Version'
+) AS v
+WHERE v.branch < 8013 OR (v.branch = 8013 AND v.patch < 9) OR (v.branch = 9000 AND v.patch < 11) OR (v.branch = 9001 AND v.patch < 3)
+ORDER BY v.branch, v.patch
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/2-orders-at-zero-or-below.sql' AS query_file FROM (
+SELECT o.id AS order_id, o.userid AS client_id, o.date AS ordered_on, o.ipaddress, o.status, o.amount, x.list_price,
+       COALESCE(d.domains, 0) AS domains, o.invoiceid AS invoice_id
+FROM tblorders o
+LEFT JOIN (
+  SELECT s.orderid, MAX(CASE s.billingcycle
+           WHEN 'Monthly' THEN p.monthly WHEN 'One Time' THEN p.monthly WHEN 'Quarterly' THEN p.quarterly
+           WHEN 'Semi-Annually' THEN p.semiannually WHEN 'Annually' THEN p.annually
+           WHEN 'Biennially' THEN p.biennially WHEN 'Triennially' THEN p.triennially ELSE 0 END) AS list_price
+  FROM (
+    SELECT orderid, userid, 'product' AS type, packageid AS item, billingcycle FROM tblhosting
+    UNION ALL
+    SELECT a.orderid, h.userid, 'addon', a.addonid, a.billingcycle FROM tblhostingaddons a JOIN tblhosting h ON h.id = a.hostingid
+  ) AS s
+  JOIN tblclients c ON c.id = s.userid
+  JOIN tblpricing p ON p.type = s.type AND p.relid = s.item AND p.currency = c.currency
+  GROUP BY s.orderid
+) AS x ON x.orderid = o.id
+LEFT JOIN (SELECT orderid, COUNT(*) AS domains FROM tbldomains GROUP BY orderid) AS d ON d.orderid = o.id
+WHERE o.date >= '2026-01-01' AND o.admin_requestor_id = 0
+  AND (o.amount < 0
+    OR (o.amount = 0 AND o.promocode = '' AND (x.list_price > 0 OR (x.orderid IS NULL AND d.domains > 0))))
+ORDER BY o.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/3-negative-invoices.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.date AS invoice_date, i.status, i.subtotal, i.credit, i.total, l.negative_lines
+FROM tblinvoices i
+LEFT JOIN (
+  SELECT invoiceid, SUM(amount) AS negative_lines
+  FROM tblinvoiceitems
+  WHERE amount < 0 AND type IN ('Hosting', 'Addon', 'Domain', 'DomainRegister', 'DomainTransfer', 'Upgrade', 'Setup', 'AddFunds')
+  GROUP BY invoiceid
+) AS l ON l.invoiceid = i.id
+WHERE i.total < 0 OR i.subtotal < 0 OR l.negative_lines < 0
+ORDER BY i.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/4-negative-quantity.sql' AS query_file FROM (
+SELECT h.id AS service_id, h.userid AS client_id, h.domain, h.domainstatus AS status, h.regdate AS signup_date,
+       o.configid AS option_id, o.qty, h.firstpaymentamount AS first_payment, h.amount AS recurring
+FROM tblhostingconfigoptions o
+JOIN tblhosting h ON h.id = o.relid
+WHERE o.qty < 0
+ORDER BY h.id DESC, o.configid
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/5-new-order-paid-with-no-payment.sql' AS query_file FROM (
+SELECT o.id AS order_id, o.userid AS client_id, o.date AS ordered_on, o.ipaddress, i.id AS invoice_id, i.total,
+       (SELECT COUNT(*) FROM tblhosting h WHERE h.orderid = o.id AND h.domainstatus = 'Active') AS active_services,
+       (SELECT COUNT(*) FROM tbldomains d WHERE d.orderid = o.id AND d.status = 'Active') AS active_domains
+FROM tblorders o
+JOIN tblinvoices i ON i.id = o.invoiceid
+WHERE i.status = 'Paid' AND i.total > 0
+  AND NOT EXISTS (SELECT 1 FROM tblaccounts a WHERE a.invoiceid = i.id AND a.amountin > 0)
+ORDER BY o.id DESC
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'cve-2026-138269/6-funds-added-with-no-payment.sql' AS query_file FROM (
+SELECT i.id AS invoice_id, i.userid AS client_id, i.date AS invoice_date, f.funds, COALESCE(m.received, 0) AS received, c.credit AS credit_now
+FROM tblinvoices i
+JOIN (SELECT invoiceid, SUM(amount) AS funds FROM tblinvoiceitems WHERE type = 'AddFunds' GROUP BY invoiceid) AS f ON f.invoiceid = i.id
+JOIN tblclients c ON c.id = i.userid
+LEFT JOIN (SELECT invoiceid, SUM(amountin) AS received FROM tblaccounts WHERE gateway <> 'credit' GROUP BY invoiceid) AS m ON m.invoiceid = i.id
+WHERE i.status = 'Paid' AND f.funds - COALESCE(m.received, 0) > 0.01
+ORDER BY i.id DESC
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'discount-not-ended/1-code-gone-price-still-discounted.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.nextduedate, d.invoice_id AS last_discounted_invoice,
        d.full_price, h.amount AS billed_now, d.full_price - h.amount AS lost_per_renewal

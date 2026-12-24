@@ -10,7 +10,9 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-## Start here: one paste, 173 checks
+**Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/).
+
+## Start here: one paste, 179 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -22,7 +24,7 @@ rows_found  query_file
 ...
 ```
 
-(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: 45 of the 173 checks had rows on one, 29 on the other.
+(Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: of the first 173 checks, 45 had rows on one and 29 on the other.
 
 Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
@@ -41,6 +43,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [configurable-options](configurable-options/) | Configurable options sold and not billed: selected but missing from the recurring amount, 0.00 on one billing cycle, no price in a currency, prices that swap between cycles, options the product no longer has |
 | [currency-missing-prices](currency-missing-prices/) | Products, add-ons and domain extensions with no price in a second currency, cycles disabled or 0.00 there but sold in the default one |
 | [account-credit](account-credit/) | Overdue invoices the client's own credit already pays, "Overpayment" credit with no money behind it, balances the credit log does not explain |
+| [cve-2026-138269](cve-2026-138269/) | Signs that the December 2026 WHMCS payment flaw was used on you: unpatched version, orders at zero or below, negative invoices and quantities, new orders and added funds marked Paid with no payment |
 | [discount-not-ended](discount-not-ended/) | Promo discounts that outlived the code: price still low after the code was deleted or used up, more discounts than allowed, clients about to go to full price, codes attached that never lowered the price |
 | [domain-not-renewed](domain-not-renewed/) | Domains whose renewal the client paid and that never renewed, the registrar error behind each one, and domains that expire before their next invoice |
 | [domain-renewal-price](domain-renewal-price/) | Domains still renewing at an old price, renewals or registrations at 0.00, extensions that cannot be renewed, swapped prices, free transfers |

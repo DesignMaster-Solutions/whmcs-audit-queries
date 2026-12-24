@@ -16,6 +16,7 @@ Client credit is money WHMCS owes the client. It goes wrong in three quiet ways:
 - Query 3: before fixing the number, ask where it came from. If the client is owed the balance, add one log line for the difference (Add Credit / Remove Credit changes the balance too, so adjust in two steps or note it). If not, remove the extra. Either way the log should explain the balance afterwards.
 - Partial payments, refunds (`amountout`) and payments with credit itself (gateway `credit`) are counted the way WHMCS counts them. In query 1 so are the credit and late fee notes of WHMCS 9; before December 23, 2026 it ignored them and could miss an invoice with credit already on it.
 - Credit from a mass payment that never reached the invoice: [mass-payment](../mass-payment/).
+- Checking whether the December 2026 WHMCS security flaw was used on you: [cve-2026-138269](../cve-2026-138269/).
 
 ## Test
 
