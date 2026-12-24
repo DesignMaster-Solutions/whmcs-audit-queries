@@ -49,6 +49,89 @@ WHERE ABS(c.credit - COALESCE(s.logged, 0)) > 0.01
 ORDER BY ABS(c.credit - COALESCE(s.logged, 0)) DESC, c.id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/1-admin-without-two-factor.sql' AS query_file FROM (
+SELECT a.id AS admin_id, a.username, r.name AS role, DATE(l.last_login) AS last_login
+FROM tbladmins a
+LEFT JOIN tbladminroles r ON r.id = a.roleid
+LEFT JOIN (SELECT adminusername, MAX(logintime) AS last_login FROM tbladminlog GROUP BY adminusername) AS l ON l.adminusername = a.username
+WHERE a.disabled = 0 AND a.authmodule = ''
+ORDER BY a.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/2-admin-nobody-uses.sql' AS query_file FROM (
+SELECT a.id AS admin_id, a.username, r.name AS role, DATE(l.last_login) AS last_login
+FROM tbladmins a
+LEFT JOIN tbladminroles r ON r.id = a.roleid
+LEFT JOIN (SELECT adminusername, MAX(logintime) AS last_login FROM tbladminlog GROUP BY adminusername) AS l ON l.adminusername = a.username
+WHERE a.disabled = 0
+  AND (l.last_login IS NULL OR l.last_login < CURDATE() - INTERVAL 90 DAY)
+  AND a.created_at < CURDATE() - INTERVAL 90 DAY
+ORDER BY a.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/3-api-credential-nobody-uses.sql' AS query_file FROM (
+SELECT d.id AS credential_id, a.username AS admin, d.description, DATE(d.created_at) AS created,
+       CASE WHEN d.last_access >= '2000-01-01' THEN DATE(d.last_access) END AS last_used
+FROM tbldeviceauth d
+JOIN tbladmins a ON a.id = d.user_id AND a.disabled = 0
+WHERE d.is_admin = 1 AND d.deleted_at IS NULL
+  AND d.last_access < CURDATE() - INTERVAL 90 DAY
+  AND d.created_at < CURDATE() - INTERVAL 90 DAY
+ORDER BY d.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/4-added-in-the-last-90-days.sql' AS query_file FROM (
+SELECT n.what, n.id, n.name, n.belongs_to, DATE(n.created_at) AS created, n.status
+FROM (
+  SELECT 'admin' AS what, a.id, a.username AS name, r.name AS belongs_to, a.created_at, IF(a.disabled = 0, 'enabled', 'disabled') AS status
+  FROM tbladmins a LEFT JOIN tbladminroles r ON r.id = a.roleid
+  UNION ALL
+  SELECT 'api credential', d.id, d.description, a.username, d.created_at, IF(d.deleted_at IS NULL, 'enabled', 'deleted')
+  FROM tbldeviceauth d LEFT JOIN tbladmins a ON a.id = d.user_id
+  WHERE d.is_admin = 1
+) AS n
+WHERE n.created_at >= CURDATE() - INTERVAL 90 DAY
+ORDER BY n.created_at DESC, n.what, n.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/5-login-by-a-missing-admin.sql' AS query_file FROM (
+SELECT l.adminusername AS username, COUNT(*) AS logins, DATE(MIN(l.logintime)) AS first_login, DATE(MAX(l.logintime)) AS last_login,
+       COUNT(DISTINCT l.ipaddress) AS ip_addresses, MAX(l.ipaddress) AS one_ip
+FROM tbladminlog l
+LEFT JOIN tbladmins a ON a.username = l.adminusername
+WHERE a.id IS NULL
+GROUP BY l.adminusername
+ORDER BY MAX(l.logintime) DESC, l.adminusername
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/6-login-from-a-new-network.sql' AS query_file FROM (
+SELECT n.username, n.network, DATE(n.first_seen) AS first_seen, n.logins, n.one_ip
+FROM (
+  SELECT adminusername AS username,
+         IF(LOCATE(':', ipaddress) > 0, SUBSTRING_INDEX(ipaddress, ':', 2), SUBSTRING_INDEX(ipaddress, '.', 2)) AS network,
+         MIN(logintime) AS first_seen, COUNT(*) AS logins, MAX(ipaddress) AS one_ip
+  FROM tbladminlog
+  GROUP BY adminusername, network
+) AS n
+JOIN (SELECT adminusername, MIN(logintime) AS first_login FROM tbladminlog GROUP BY adminusername) AS f ON f.adminusername = n.username
+WHERE n.first_seen >= CURDATE() - INTERVAL 30 DAY AND f.first_login < CURDATE() - INTERVAL 30 DAY
+ORDER BY n.first_seen DESC, n.username, n.network
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'admin-access/7-repeated-failed-logins.sql' AS query_file FROM (
+SELECT f.ip, f.failures, DATE(f.first_failure) AS first_failure, DATE(f.last_failure) AS last_failure,
+       (SELECT GROUP_CONCAT(DISTINCT l.adminusername ORDER BY l.adminusername SEPARATOR ', ')
+        FROM tbladminlog l WHERE l.ipaddress = f.ip AND l.logintime >= f.first_failure) AS then_logged_in
+FROM (
+  SELECT TRIM(SUBSTRING_INDEX(description, 'IP: ', -1)) AS ip, COUNT(*) AS failures, MIN(date) AS first_failure, MAX(date) AS last_failure
+  FROM tblactivitylog
+  WHERE description LIKE 'Failed Admin Login Attempt%' AND date >= CURDATE() - INTERVAL 90 DAY
+  GROUP BY ip
+) AS f
+WHERE f.failures >= 3
+ORDER BY then_logged_in IS NULL, f.failures DESC, f.ip
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'affiliate-commissions/1-commission-on-money-returned.sql' AS query_file FROM (
 SELECT c.invoice_id, i.status AS invoice_status, i.total, p.received, p.given_back,
        aa.affiliateid AS affiliate_id, c.affaccid AS referral_id, aa.relid AS service_id, c.commission

@@ -10,9 +10,9 @@ Every query here:
 - reads only core WHMCS tables (`tblaccounts`, `tblinvoices`, `tblinvoiceitems`...) and is tested on every push against MySQL 8.0, MariaDB 10.11 and MariaDB 11.4 (the database most cPanel servers run);
 - ships with a synthetic fixture and the exact output it must return, checked by `./test.sh` on every push.
 
-**Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/).
+**Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 179 checks
+## Start here: one paste, 186 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -35,6 +35,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
 | [duplicate-clients](duplicate-clients/) | One person on two accounts: same e-mail, one Gmail inbox written two ways, same tax ID, same phone and last name, mistyped provider |
 | [before-merging-clients](before-merging-clients/) | What each of two accounts holds and who logs in, before a merge that cannot be undone; look-alike accounts in different currencies or with money waiting |
+| [admin-access](admin-access/) | Who can get into the WHMCS admin: admins without two-factor, admins and API credentials nobody uses, recent ones you may not recognise, logins by deleted accounts or from a new network, repeated failed logins |
 | [affiliate-commissions](affiliate-commissions/) | Affiliate commissions kept after a refund or chargeback, paid twice on one invoice, earned on the affiliate's own account, stuck in pending, missing on a paid renewal, balances the history does not explain |
 | [cancellation-requests](cancellation-requests/) | Services still running for free after the client asked to cancel, clients billed or charged after asking, add-ons left active on a cancelled service |
 | [card-not-charged](card-not-charged/) | Clients on a card gateway WHMCS cannot charge: no saved card, a card that expires before the renewal, auto charge turned off, overdue with a good card on file |
