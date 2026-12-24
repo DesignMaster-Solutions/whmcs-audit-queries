@@ -1,0 +1,13 @@
+department_id	department	other_id	other_department	same_address	same_mailbox
+1	Support	2	Sales		inbox@host.example
+1	Support	3	Billing	support@host.example	
+1	Support	11	VIP	support@host.example	
+1	Support	12	Night	support@host.example	
+1	Support	13	Day	support@host.example	
+3	Billing	11	VIP	support@host.example	
+3	Billing	12	Night	support@host.example	
+3	Billing	13	Day	support@host.example	
+11	VIP	12	Night	support@host.example	
+11	VIP	13	Day	support@host.example	
+12	Night	13	Day	support@host.example	
+14	Fax	15	Fax 2	fax@host.example	

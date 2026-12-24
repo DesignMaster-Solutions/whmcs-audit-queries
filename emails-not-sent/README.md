@@ -54,6 +54,7 @@ Two live installs, both on WHMCS 9.1:
 
 ## Related
 
+- The other direction, client e-mails that never become a ticket: [tickets-not-imported](../tickets-not-imported/)
 - The address itself is wrong: [client-email-typos](../client-email-typos/)
 - Nothing runs, not only the e-mails: [cron-not-running](../cron-not-running/)
 - Old open invoices nobody will pay: [unpaid-never-paid](../unpaid-never-paid/)

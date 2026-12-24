@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 241 checks
+## Start here: one paste, 248 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -75,6 +75,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [ssl-not-issued](ssl-not-issued/) | SSL certificates the client paid for and never got: not configured, stuck in validation, never ordered, issued but not on the site; SSL, backup and other renewals paid and refused by the module |
 | [tax-not-charged](tax-not-charged/) | Why invoices go out without tax: the switch, rules that never match, two rules for one place, paid items with Apply Tax off |
 | [skipped-billing-periods](skipped-billing-periods/) | The next due date jumped past periods nobody paid: holes between invoices, invoices marked Paid twice, a cancelled invoice that will not come back |
+| [tickets-not-imported](tickets-not-imported/) | Client e-mails that never became a ticket: refused by reason, from known clients, replies held back from a ticket, an import that went silent, clients in Spam Control, departments on one mailbox |
 | [unbilled-services](unbilled-services/) | Active services, add-ons and domains WHMCS never invoices: no open invoice, empty or far-off due date, add-ons whose service was deleted |
 | [unpaid-never-paid](unpaid-never-paid/) | Old open invoices nobody will pay: closed or inactive clients, over a year late, due before they were created |
 | [upgrades-not-applied](upgrades-not-applied/) | Upgrades the client paid for that never happened: still pending, back on the old plan, refused by the server, renewing at the old price, applied and never paid |

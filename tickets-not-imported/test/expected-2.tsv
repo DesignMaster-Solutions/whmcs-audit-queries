@@ -1,0 +1,8 @@
+client_id	accounts	email	status	emails	last_refused
+3	2	cara@three.example	senderNotAuthorized	1	2026-05-08 12:00:00
+2	1	ben@two.example	senderNotAuthorized	1	2026-05-08 09:00:00
+3	2	cara@three.example	Only Replies Allowed by Email	1	2026-05-06 09:00:00
+2	1	ben@two.example	deptNotFound	1	2026-05-05 11:00:00
+1	1	ana@one.example	blockedEmailLoop	1	2026-05-04 09:00:00
+1	1	ana@one.example	senderNotAuthorized	2	2026-05-03 09:00:00
+1	1	login@one.example	spamPhrase	1	2026-02-09 10:00:00

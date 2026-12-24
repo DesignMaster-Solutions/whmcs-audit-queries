@@ -1,0 +1,10 @@
+status	emails	senders	first_seen	last_seen
+senderNotAuthorized	5	4	2026-05-01 09:00:00	2026-05-08 12:00:00
+unregisteredEmailAddress	2	1	2026-05-04 10:00:00	2026-05-05 10:00:00
+autoResponder	1	1	2026-05-06 10:00:00	2026-05-06 10:00:00
+blockedEmailLoop	1	1	2026-05-04 09:00:00	2026-05-04 09:00:00
+deptNotFound	1	1	2026-05-05 11:00:00	2026-05-05 11:00:00
+missingSender	1	1	2026-05-07 11:00:00	2026-05-07 11:00:00
+Only Replies Allowed by Email	1	1	2026-05-06 09:00:00	2026-05-06 09:00:00
+rejectedByOperator	1	1	2026-05-06 11:00:00	2026-05-06 11:00:00
+spamPhrase	1	1	2026-02-09 10:00:00	2026-02-09 10:00:00

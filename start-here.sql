@@ -3202,6 +3202,84 @@ WHERE tax = 0 AND hidden = 0
 ORDER BY kind DESC, id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/1-refused-by-reason.sql' AS query_file FROM (
+SELECT m.status, COUNT(*) AS emails, COUNT(DISTINCT m.email) AS senders, MIN(m.date) AS first_seen, MAX(m.date) AS last_seen
+FROM tblticketmaillog m
+WHERE m.status NOT LIKE '%successful%'
+  AND m.date >= (SELECT MAX(date) FROM tblticketmaillog) - INTERVAL 90 DAY
+GROUP BY m.status
+ORDER BY emails DESC, m.status
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/2-client-refused.sql' AS query_file FROM (
+SELECT MIN(k.client_id) AS client_id, COUNT(DISTINCT k.client_id) AS accounts, LOWER(m.email) AS email, m.status,
+  COUNT(DISTINCT m.id) AS emails, MAX(m.date) AS last_refused
+FROM tblticketmaillog m
+JOIN (SELECT id AS client_id, email FROM tblclients
+      UNION SELECT userid, email FROM tblcontacts
+      UNION SELECT uc.client_id, u.email FROM tblusers u JOIN tblusers_clients uc ON uc.auth_user_id = u.id) k ON k.email = m.email
+WHERE m.email <> ''
+  AND m.status NOT LIKE '%successful%'
+  AND m.status NOT IN ('autoResponder', 'rejectedByOperator')
+  AND m.date >= (SELECT MAX(date) FROM tblticketmaillog) - INTERVAL 90 DAY
+GROUP BY LOWER(m.email), m.status
+ORDER BY last_refused DESC, email, m.status
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/3-reply-blocked-in-ticket.sql' AS query_file FROM (
+SELECT t.id AS ticket_id, t.tid, t.userid AS client_id, t.title, t.status AS ticket_status, COUNT(*) AS blocked,
+  MAX(m.date) AS last_blocked, t.lastreply > MAX(m.date) AS answered_after
+FROM tblticketpendingimports p
+JOIN tblticketmaillog m ON m.id = p.ticketmaillog_id
+JOIN tbltickets t ON t.id = p.ticket_id
+WHERE m.status NOT LIKE '%successful%'
+GROUP BY t.id, t.tid, t.userid, t.title, t.status, t.lastreply
+ORDER BY answered_after, last_blocked DESC, t.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/4-import-gone-quiet.sql' AS query_file FROM (
+SELECT l.last_email, a.last_activity, DATEDIFF(a.last_activity, l.last_email) AS days_quiet, COUNT(*) AS emails_in_last_30_days
+FROM (SELECT MAX(date) AS last_email FROM tblticketmaillog) l
+JOIN (SELECT MAX(date) AS last_activity FROM tblactivitylog) a ON a.last_activity > l.last_email + INTERVAL 7 DAY
+JOIN tblticketmaillog m ON m.date >= l.last_email - INTERVAL 30 DAY
+GROUP BY l.last_email, a.last_activity
+HAVING COUNT(*) >= 30
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/5-client-in-spam-control.sql' AS query_file FROM (
+SELECT s.id AS filter_id, s.content AS blocked_sender, MIN(k.client_id) AS client_id, COUNT(*) AS accounts
+FROM tblticketspamfilters s
+JOIN (SELECT id AS client_id, email FROM tblclients
+      UNION SELECT userid, email FROM tblcontacts
+      UNION SELECT uc.client_id, u.email FROM tblusers u JOIN tblusers_clients uc ON uc.auth_user_id = u.id) k ON k.email = TRIM(s.content)
+JOIN tblclients c ON c.id = k.client_id AND c.status <> 'Closed'
+WHERE s.type = 'sender' AND TRIM(s.content) <> ''
+GROUP BY s.id, s.content
+ORDER BY s.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/6-departments-share-a-mailbox.sql' AS query_file FROM (
+SELECT a.id AS department_id, a.name AS department, b.id AS other_id, b.name AS other_department,
+  IF(a.email <> '' AND a.email = b.email, a.email, '') AS same_address,
+  IF(a.host <> '' AND a.login <> '' AND a.host = b.host AND a.login = b.login, a.login, '') AS same_mailbox
+FROM tblticketdepartments a
+JOIN tblticketdepartments b ON b.id > a.id
+  AND ((a.email <> '' AND a.email = b.email) OR (a.host <> '' AND a.login <> '' AND a.host = b.host AND a.login = b.login))
+ORDER BY a.id, b.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'tickets-not-imported/7-admin-address-is-a-client.sql' AS query_file FROM (
+SELECT a.id AS admin_id, a.username, a.email, MIN(k.client_id) AS client_id, COUNT(*) AS accounts
+FROM tbladmins a
+JOIN (SELECT id AS client_id, email FROM tblclients
+      UNION SELECT userid, email FROM tblcontacts
+      UNION SELECT uc.client_id, u.email FROM tblusers u JOIN tblusers_clients uc ON uc.auth_user_id = u.id) k ON k.email = a.email
+JOIN tblclients c ON c.id = k.client_id AND c.status <> 'Closed'
+WHERE a.disabled = 0 AND a.email <> ''
+GROUP BY a.id, a.username, a.email
+ORDER BY a.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'unbilled-services/1-past-due-with-no-open-invoice.sql' AS query_file FROM (
 SELECT 'service' AS kind, h.id, h.userid, h.domain AS item, h.nextduedate, h.amount
 FROM tblhosting h

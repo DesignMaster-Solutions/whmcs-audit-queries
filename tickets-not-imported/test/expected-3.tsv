@@ -1,0 +1,4 @@
+ticket_id	tid	client_id	title	ticket_status	blocked	last_blocked	answered_after
+4	DDD-444	3	Domain renewal	Closed	1	2026-05-08 12:00:00	0
+1	AAA-111	1	Site down	Answered	2	2026-05-03 09:00:00	0
+2	BBB-222	2	Invoice copy	Answered	1	2026-05-08 09:00:00	1

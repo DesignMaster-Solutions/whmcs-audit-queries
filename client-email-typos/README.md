@@ -27,6 +27,8 @@ A row in query 3 can also be a person who changed job or provider. Open both acc
 
 Login on another address, not a misspelled one? [../client-cannot-log-in](../client-cannot-log-in/) compares the two for every client.
 
+The client writes to you and no ticket appears? [../tickets-not-imported](../tickets-not-imported/) shows what WHMCS refused.
+
 Address right and still no invoice? [../emails-not-sent](../emails-not-sent/) finds what WHMCS never sent.
 
 A client who never got the card expiry notice may also have no card left to charge: [../card-not-charged](../card-not-charged/) lists them.
