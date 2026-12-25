@@ -308,6 +308,151 @@ HAVING COUNT(*) > 1 AND SUM(c.credit > 0 OR c.unpaid > 0) > 0
 ORDER BY COUNT(DISTINCT LOWER(TRIM(c.firstname)), LOWER(TRIM(c.lastname))) = COUNT(*), MIN(c.id), k.matched_on
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/1-version-out-of-support.sql' AS query_file FROM (
+SELECT v.version AS installed_version, e.support_ends, DATEDIFF(e.support_ends, CURDATE()) AS days_left
+FROM (
+  SELECT value AS version, SUBSTRING_INDEX(value, '.', 1) * 1000 + SUBSTRING_INDEX(SUBSTRING_INDEX(value, '.', 2), '.', -1) AS branch
+  FROM tblconfiguration WHERE setting = 'Version'
+) v
+LEFT JOIN (
+  SELECT 8000 AS branch, '2021-09-30' AS support_ends
+  UNION ALL SELECT 8001, '2021-12-31'
+  UNION ALL SELECT 8002, '2022-06-30'
+  UNION ALL SELECT 8003, '2022-10-31'
+  UNION ALL SELECT 8004, '2023-01-31'
+  UNION ALL SELECT 8005, '2023-05-31'
+  UNION ALL SELECT 8006, '2023-10-31'
+  UNION ALL SELECT 8007, '2024-02-29'
+  UNION ALL SELECT 8008, '2024-08-31'
+  UNION ALL SELECT 8009, '2025-01-31'
+  UNION ALL SELECT 8010, '2025-04-30'
+  UNION ALL SELECT 8011, '2025-09-30'
+  UNION ALL SELECT 8012, '2026-01-31'
+  UNION ALL SELECT 8013, '2027-01-31'
+  UNION ALL SELECT 9000, '2026-12-31'
+  UNION ALL SELECT 9001, '2027-04-30'
+  UNION ALL SELECT 9002, '2028-03-19'
+) e ON e.branch = v.branch
+WHERE v.branch < 8000 OR DATEDIFF(e.support_ends, CURDATE()) <= 90
+ORDER BY v.branch, v.version
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/2-php-not-ready.sql' AS query_file FROM (
+SELECT p.php AS cron_php, p.version AS installed_version,
+       CASE WHEN p.php_branch < 8002 THEN 'too old for WHMCS 9' ELSE 'too new before WHMCS 9.1' END AS problem
+FROM (
+  SELECT c.value AS php, v.value AS version,
+         SUBSTRING_INDEX(c.value, '.', 1) * 1000 + SUBSTRING_INDEX(SUBSTRING_INDEX(c.value, '.', 2), '.', -1) AS php_branch,
+         SUBSTRING_INDEX(v.value, '.', 1) * 1000 + SUBSTRING_INDEX(SUBSTRING_INDEX(v.value, '.', 2), '.', -1) AS branch
+  FROM tblconfiguration c JOIN tblconfiguration v ON v.setting = 'Version'
+  WHERE c.setting = 'CronPHPVersion' AND c.value <> ''
+) p
+WHERE p.php_branch < 8002 OR (p.php_branch >= 8004 AND p.branch < 9001)
+ORDER BY p.branch, p.php_branch
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/3-modules-removed-or-changed.sql' AS query_file FROM (
+SELECT m.kind, m.name, m.module, m.version AS changed_in, m.what_to_do,
+       CASE m.kind
+         WHEN 'gateway' THEN (SELECT COUNT(*) FROM tblhosting h WHERE h.paymentmethod = m.module AND h.domainstatus IN ('Active', 'Suspended'))
+           + (SELECT COUNT(*) FROM tblhostingaddons a WHERE a.paymentmethod = m.module AND a.status IN ('Active', 'Suspended'))
+           + (SELECT COUNT(*) FROM tbldomains d WHERE d.paymentmethod = m.module AND d.status = 'Active')
+           + (SELECT COUNT(*) FROM tblinvoices i WHERE i.paymentmethod = m.module AND i.status = 'Unpaid')
+         WHEN 'server' THEN (SELECT COUNT(*) FROM tblhosting h JOIN tblproducts p ON p.id = h.packageid WHERE p.servertype = m.module AND h.domainstatus IN ('Active', 'Suspended'))
+         ELSE (SELECT COUNT(*) FROM tblnotificationrules r WHERE r.provider = m.module AND r.active = 1)
+       END AS in_use
+FROM (
+  SELECT 'gateway' AS kind, 'PayPal Basic' AS name, 'paypal' AS module, '9.1' AS version, 9001 AS branch, 1 AS removed, 'Move to PayPal Payments' AS what_to_do
+  UNION ALL SELECT 'gateway', 'PayPal Checkout', 'paypalcheckout', '9.1', 9001, 1, 'Move to PayPal Payments'
+  UNION ALL SELECT 'gateway', 'TrustCommerce', 'trustcommerce', '9.0', 9000, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'CashU', 'cashu', '9.0', 9000, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'AsiaPay', 'asiapay', '8.13', 8013, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'Gate2Shop', 'gate2shop', '8.13', 8013, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'inpay', 'inpay', '8.13', 8013, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'PayPoint.net', 'paypoint', '8.13', 8013, 1, 'Move clients to another gateway'
+  UNION ALL SELECT 'gateway', 'BitPay', 'bp', '9.1', 9001, 0, 'Create a POS token in BitPay'
+  UNION ALL SELECT 'gateway', 'Skrill Hosted Payment', 'moneybookers', '9.0', 9000, 0, 'Fill in Secret Word'
+  UNION ALL SELECT 'gateway', 'Skrill 1-Tap', 'skrill', '9.0', 9000, 0, 'Fill in Secret Word'
+  UNION ALL SELECT 'gateway', 'WorldPay', 'worldpay', '9.0', 9000, 0, 'Add Payment Response Password to WorldPay'
+  UNION ALL SELECT 'gateway', 'WorldPay FuturePay', 'worldpayfuturepay', '9.0', 9000, 0, 'Add Payment Response Password to WorldPay'
+  UNION ALL SELECT 'server', 'Plesk', 'plesk', '9.1', 9001, 0, 'Plesk must be Onyx 17.8, Obsidian 18.0 or newer'
+  UNION ALL SELECT 'notification', 'HipChat', 'Hipchat', '8.13', 8013, 1, 'Move the rules to Slack or e-mail'
+) m
+JOIN (
+  SELECT SUBSTRING_INDEX(value, '.', 1) * 1000 + SUBSTRING_INDEX(SUBSTRING_INDEX(value, '.', 2), '.', -1) AS branch
+  FROM tblconfiguration WHERE setting = 'Version'
+) v ON m.removed = 1 OR v.branch < m.branch
+WHERE (m.kind = 'gateway' AND EXISTS (SELECT 1 FROM tblpaymentgateways g WHERE g.gateway = m.module AND g.setting = 'name'))
+   OR (m.kind = 'server' AND EXISTS (SELECT 1 FROM tblservers s WHERE s.type = m.module AND s.disabled = 0))
+   OR (m.kind = 'notification' AND EXISTS (SELECT 1 FROM tblnotificationproviders n WHERE n.name = m.module AND n.active = 1))
+ORDER BY m.removed DESC, in_use DESC, m.name
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/4-code-whmcs-does-not-ship.sql' AS query_file FROM (
+SELECT x.kind, x.module, x.module_version, x.in_use
+FROM (
+  SELECT 'gateway' AS kind, g.gateway AS module, NULL AS module_version,
+         (SELECT COUNT(*) FROM tblhosting h WHERE h.paymentmethod = g.gateway AND h.domainstatus IN ('Active', 'Suspended')) AS in_use
+  FROM tblpaymentgateways g
+  WHERE g.setting = 'name' AND g.gateway NOT IN ('acceptjs', 'authorize', 'authorizecim', 'authorizeecheck', 'banktransfer', 'bluepay', 'bluepayecheck', 'bluepayremote', 'boleto', 'bp',
+    'ccavenue', 'ccavenuev2', 'directdebit', 'eeecurrency', 'epath', 'eprocessingnetwork', 'ewaytokens', 'ewayv4', 'f2b', 'finansbank', 'garantibank', 'gocardless', 'ippay', 'mailin',
+    'merchantpartners', 'mollieideal', 'moneris', 'monerisvault', 'moneybookers', 'mwarrior', 'navigate', 'netbilling', 'netregistrypay', 'nocheck', 'nochex', 'offlinecc', 'optimalpayments',
+    'payflowpro', 'payjunction', 'paymentexpress', 'paymentsgateway', 'paypal_acdc', 'paypal_ppcpv', 'paypalpaymentspro', 'paypalpaymentsproref', 'planetauthorize', 'protx', 'protxvspform',
+    'psigate', 'quantumgateway', 'quantumvault', 'sagepayrepeats', 'sagepaytokensv2', 'securepay', 'securepayau', 'securetrading', 'skrill', 'stripe', 'stripe_ach', 'stripe_dynamic',
+    'stripe_sepa', 'tco', 'usaepay', 'worldpay', 'worldpayfuturepay',
+    'paypal', 'paypalcheckout', 'trustcommerce', 'cashu', 'asiapay', 'gate2shop', 'inpay', 'paypoint')
+  UNION ALL
+  SELECT 'registrar', r.registrar, NULL, (SELECT COUNT(*) FROM tbldomains d WHERE d.registrar = r.registrar AND d.status = 'Active')
+  FROM (SELECT DISTINCT registrar FROM tblregistrars) r
+  WHERE r.registrar NOT IN ('affordabledomains', 'centralnic', 'email', 'enom', 'godaddy', 'hexonet', 'internetbs', 'ipmirror', 'm101domain', 'namecheap', 'netearthone', 'nominet',
+    'onlinenic', 'opensrs', 'registercom', 'registereu', 'resellercamp', 'resellerclub', 'stargate', 'tppwregistrar', 'transip', 'webnic')
+  UNION ALL
+  SELECT 'server', p.servertype, NULL, COUNT(*)
+  FROM tblproducts p JOIN tblhosting h ON h.packageid = p.id AND h.domainstatus IN ('Active', 'Suspended')
+  WHERE p.servertype NOT IN ('', 'autorelease', 'centovacast', 'cloudmin', 'cpanel', 'directadmin', 'enomssl', 'globalsignssl', 'helm', 'helm4', 'hypervm', 'interworx', 'licensing',
+    'marketconnect', 'plesk', 'resellercentral', 'resellerclubssl', 'scpanel', 'tcadmin', 'virtualmin', 'vpsnet', 'websitepanel', 'whmsonic', 'wpsquared')
+  GROUP BY p.servertype
+  UNION ALL
+  SELECT 'addon', a.module, a.value, NULL
+  FROM tbladdonmodules a JOIN tblconfiguration c ON c.setting = 'ActiveAddonModules' AND FIND_IN_SET(a.module, c.value)
+  WHERE a.setting = 'version'
+    AND a.module NOT IN ('ai_copilot', 'bulkpricingupdater', 'google_analytics', 'licensing', 'mailchimp', 'paypal_addon', 'project_management', 'staffboard')
+  UNION ALL
+  SELECT 'notification', n.name, NULL, NULL
+  FROM tblnotificationproviders n WHERE n.active = 1 AND n.name NOT IN ('Email', 'Slack', 'Hipchat')
+  UNION ALL
+  SELECT 'theme', c.value, NULL, NULL
+  FROM tblconfiguration c WHERE c.setting = 'Template' AND c.value NOT IN ('six', 'twenty-one', 'nexus')
+  UNION ALL
+  SELECT 'order form', o.form, NULL, (SELECT COUNT(*) FROM tblproductgroups g WHERE g.orderfrmtpl = o.form)
+  FROM (
+    SELECT value AS form FROM tblconfiguration WHERE setting = 'OrderFormTemplate'
+    UNION SELECT orderfrmtpl FROM tblproductgroups WHERE hidden = 0
+  ) o
+  WHERE o.form NOT IN ('', 'standard_cart', 'nexus_cart', 'premium_comparison', 'pure_comparison', 'supreme_comparison', 'universal_slider', 'cloud_slider', 'legacy_boxes', 'legacy_modern')
+) x
+ORDER BY x.kind, x.in_use DESC, x.module
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/5-email-templates-with-removed-tags.sql' AS query_file FROM (
+SELECT t.id AS template_id, t.type, t.name, t.language,
+       CONCAT_WS(' ', CASE WHEN t.body REGEXP '[{]/?php[ }]' THEN '{php}' END,
+                      CASE WHEN t.body REGEXP '[{]include_php[ }]' THEN '{include_php}' END,
+                      CASE WHEN t.body REGEXP '[{]insert[ }]' THEN '{insert}' END,
+                      CASE WHEN t.body REGEXP '[{]fetch[ }]' THEN '{fetch}' END,
+                      CASE WHEN t.body REGEXP 'smarty[._]template[._]object' THEN '{smarty_template.object}' END) AS removed_tags
+FROM (SELECT id, type, name, language, disabled, CONCAT_WS(' ', subject, message) AS body FROM tblemailtemplates) t
+WHERE t.disabled = 0 AND t.body REGEXP '[{]/?php[ }]|[{](include_php|insert|fetch)[ }]|smarty[._]template[._]object'
+ORDER BY t.type, t.name, t.language, t.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'before-upgrading-to-9/6-google-mailboxes.sql' AS query_file FROM (
+SELECT d.id AS department_id, d.name, d.host, CASE WHEN COALESCE(d.mail_auth_config, '') = '' THEN 'none' ELSE 'saved' END AS auth_settings
+FROM tblticketdepartments d
+WHERE d.host LIKE '%gmail.com%' OR d.host LIKE '%googlemail.com%' OR d.host LIKE '%google.com%'
+ORDER BY auth_settings, d.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'cancellation-requests/1-still-running-after-the-end-date.sql' AS query_file FROM (
 SELECT h.id, h.userid, h.domain, h.domainstatus, r.type, DATE(r.date) AS requested,
        CASE WHEN r.type = 'Immediate' THEN DATE(r.date) ELSE GREATEST(DATE(r.date), h.nextduedate) END AS should_have_ended,

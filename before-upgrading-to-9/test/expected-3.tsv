@@ -1,0 +1,36 @@
+kind	name	module	changed_in	what_to_do	in_use
+gateway	PayPal Basic	paypal	9.1	Move to PayPal Payments	6
+gateway	PayPal Basic	paypal	9.1	Move to PayPal Payments	6
+gateway	PayPal Basic	paypal	9.1	Move to PayPal Payments	6
+notification	HipChat	Hipchat	8.13	Move the rules to Slack or e-mail	1
+notification	HipChat	Hipchat	8.13	Move the rules to Slack or e-mail	1
+notification	HipChat	Hipchat	8.13	Move the rules to Slack or e-mail	1
+gateway	PayPal Checkout	paypalcheckout	9.1	Move to PayPal Payments	1
+gateway	PayPal Checkout	paypalcheckout	9.1	Move to PayPal Payments	1
+gateway	PayPal Checkout	paypalcheckout	9.1	Move to PayPal Payments	1
+gateway	AsiaPay	asiapay	8.13	Move clients to another gateway	0
+gateway	AsiaPay	asiapay	8.13	Move clients to another gateway	0
+gateway	AsiaPay	asiapay	8.13	Move clients to another gateway	0
+gateway	CashU	cashu	9.0	Move clients to another gateway	0
+gateway	CashU	cashu	9.0	Move clients to another gateway	0
+gateway	CashU	cashu	9.0	Move clients to another gateway	0
+gateway	Gate2Shop	gate2shop	8.13	Move clients to another gateway	0
+gateway	Gate2Shop	gate2shop	8.13	Move clients to another gateway	0
+gateway	Gate2Shop	gate2shop	8.13	Move clients to another gateway	0
+gateway	inpay	inpay	8.13	Move clients to another gateway	0
+gateway	inpay	inpay	8.13	Move clients to another gateway	0
+gateway	inpay	inpay	8.13	Move clients to another gateway	0
+gateway	PayPoint.net	paypoint	8.13	Move clients to another gateway	0
+gateway	PayPoint.net	paypoint	8.13	Move clients to another gateway	0
+gateway	PayPoint.net	paypoint	8.13	Move clients to another gateway	0
+gateway	TrustCommerce	trustcommerce	9.0	Move clients to another gateway	0
+gateway	TrustCommerce	trustcommerce	9.0	Move clients to another gateway	0
+gateway	TrustCommerce	trustcommerce	9.0	Move clients to another gateway	0
+server	Plesk	plesk	9.1	Plesk must be Onyx 17.8, Obsidian 18.0 or newer	2
+server	Plesk	plesk	9.1	Plesk must be Onyx 17.8, Obsidian 18.0 or newer	2
+gateway	Skrill Hosted Payment	moneybookers	9.0	Fill in Secret Word	2
+gateway	BitPay	bp	9.1	Create a POS token in BitPay	1
+gateway	BitPay	bp	9.1	Create a POS token in BitPay	1
+gateway	WorldPay	worldpay	9.0	Add Payment Response Password to WorldPay	1
+gateway	Skrill 1-Tap	skrill	9.0	Fill in Secret Word	0
+gateway	WorldPay FuturePay	worldpayfuturepay	9.0	Add Payment Response Password to WorldPay	0

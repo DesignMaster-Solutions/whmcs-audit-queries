@@ -37,6 +37,7 @@ All five return nothing on our two live installs (WHMCS 9.1.2), where the cron r
 
 ## Related
 
+- It stopped after an update to WHMCS 9: [before-upgrading-to-9](../before-upgrading-to-9/)
 - The cron hangs on the backup, or its history table is huge: [database-too-big](../database-too-big/)
 - The daily run started twice on the same day: [duplicate-invoices](../duplicate-invoices/)
 - The cron runs but clients get no invoice e-mail: [emails-not-sent](../emails-not-sent/)

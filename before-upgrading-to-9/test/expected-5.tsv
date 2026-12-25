@@ -1,0 +1,10 @@
+template_id	type	name	language	removed_tags
+10	affiliate	No Subject		{php}
+3	general	Welcome		{include_php}
+1	invoice	Invoice Created		{php}
+4	product	Server Ready		{insert} {fetch}
+7	support	Ticket Closed		{smarty_template.object}
+8	support	Ticket Reply	german	{smarty_template.object}
+11	user	Only Closing Tag		{php}
+13	user	Only Fetch		{fetch}
+12	user	Only Insert		{insert}

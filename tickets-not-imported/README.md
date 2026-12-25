@@ -63,6 +63,7 @@ We ran the seven queries on two live installs on WHMCS 9.1.
 
 ## Related
 
+- Importing from Gmail stopped after an update to WHMCS 9: [before-upgrading-to-9](../before-upgrading-to-9/)
 - The other direction, your e-mails do not reach the client: [emails-not-sent](../emails-not-sent/)
 - The client writes from another address than the one on file: [client-email-typos](../client-email-typos/) and [client-cannot-log-in](../client-cannot-log-in/)
 - Guide: [Find the clients your invoices never reach](https://www.designmastersolutions.com/whmcs-addons/whmcs-client-email-typos/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

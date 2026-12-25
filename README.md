@@ -12,11 +12,13 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
+**Still on WHMCS 8.13 or 9.0?** Support ends on January 31, 2027 and December 31, 2026. What to check before you update to 9.1: [before-upgrading-to-9](before-upgrading-to-9/).
+
 **E-invoicing in 2027?** The clients whose Tax ID, VAT number or address an e-invoice would refuse: [e-invoice-client-data](e-invoice-client-data/).
 
 **Closing the year?** Receivables, client credit and deferred revenue as they were on December 31, even if you only look in January: [year-end-accounting](year-end-accounting/).
 
-## Start here: one paste, 264 checks
+## Start here: one paste, 270 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -39,6 +41,7 @@ Twelve queries are left out because a row count says nothing there: `mrr-and-chu
 | [duplicate-payments](duplicate-payments/) | The same payment booked twice, invoices paid above their total, one period billed on two invoices |
 | [duplicate-clients](duplicate-clients/) | One person on two accounts: same e-mail, one Gmail inbox written two ways, same tax ID, same phone and last name, mistyped provider |
 | [before-merging-clients](before-merging-clients/) | What each of two accounts holds and who logs in, before a merge that cannot be undone; look-alike accounts in different currencies or with money waiting |
+| [before-upgrading-to-9](before-upgrading-to-9/) | What can break on the update to WHMCS 9.1: a version out of support, PHP too old, modules WHMCS removed, themes and addons to ask the vendor about, e-mail templates with removed tags, Google mailboxes |
 | [admin-access](admin-access/) | Who can get into the WHMCS admin: admins without two-factor, admins and API credentials nobody uses, recent ones you may not recognise, logins by deleted accounts or from a new network, repeated failed logins |
 | [affiliate-commissions](affiliate-commissions/) | Affiliate commissions kept after a refund or chargeback, paid twice on one invoice, earned on the affiliate's own account, stuck in pending, missing on a paid renewal, balances the history does not explain |
 | [cancellation-requests](cancellation-requests/) | Services still running for free after the client asked to cancel, clients billed or charged after asking, add-ons left active on a cancelled service |

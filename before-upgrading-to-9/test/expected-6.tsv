@@ -1,0 +1,5 @@
+department_id	name	host	auth_settings
+1	Sales	imap.gmail.com	none
+3	Billing	pop.googlemail.com	none
+2	Support	IMAP.GMAIL.COM	saved
+6	Legacy	aspmx.l.google.com	saved

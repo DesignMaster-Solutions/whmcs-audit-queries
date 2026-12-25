@@ -45,6 +45,7 @@ When WHMCS moves a subscription, PayPal may e-mail the client that it was cancel
 
 ## Related
 
+- The other modules WHMCS removed, before updating to 9.1: [before-upgrading-to-9](../before-upgrading-to-9/)
 - PayPal subscriptions that outlived the service: [paypal-subscriptions](../paypal-subscriptions/)
 - Card clients WHMCS cannot charge: [card-not-charged](../card-not-charged/)
 - Old open invoices nobody will pay: [unpaid-never-paid](../unpaid-never-paid/)

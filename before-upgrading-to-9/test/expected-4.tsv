@@ -1,0 +1,12 @@
+kind	module	module_version	in_use
+addon	acme_backup	1.0.3	NULL
+addon	acme_reports	2.4	NULL
+gateway	acme_pay	NULL	2
+gateway	acme_unused	NULL	0
+notification	AcmeChat	NULL	NULL
+order form	boxes	NULL	3
+order form	acme_cart	NULL	1
+registrar	acme_names	NULL	2
+registrar	acme_idle	NULL	0
+server	acme_vps	NULL	3
+theme	acme_theme	NULL	NULL
