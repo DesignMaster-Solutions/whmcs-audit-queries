@@ -22,3 +22,7 @@ jobs:
       - run: for i in $(seq 60); do mysql -h 127.0.0.1 -u root -proot -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
       - run: mysql -h 127.0.0.1 -u root -proot -B -N -e 'SELECT VERSION()'
       - run: MYSQL="mysql -h 127.0.0.1 -u root -proot" ./test.sh
+      # Again as if today were the 31st: a fixture that counts from today can pass all month and break in the last week.
+      - run: |
+          printf '[mysql]\ninit-command="SET timestamp=%s"\n' "$(date -ud '2027-01-31 12:00' +%s)" > day31.cnf
+          MYSQL="mysql --defaults-extra-file=day31.cnf -h 127.0.0.1 -u root -proot" ./test.sh
