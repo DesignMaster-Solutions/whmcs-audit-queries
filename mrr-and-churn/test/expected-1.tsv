@@ -1,0 +1,9 @@
+currency	type	items	clients	mrr	per_year
+EUR	Hosting	19	19	680.00	8160.00
+EUR	Domain	1	1	1.00	12.00
+GBP	Hosting	25	20	960.00	11520.00
+GBP	Addon	6	1	30.00	360.00
+GBP	Domain	2	1	10.00	120.00
+USD	Hosting	9	5	310.00	3720.00
+USD	Addon	2	2	5.00	60.00
+USD	Domain	2	2	2.50	30.00

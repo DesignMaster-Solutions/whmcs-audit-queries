@@ -26,6 +26,7 @@ When a service has more than one request, only the newest counts. Query 1 leaves
 
 ## Related
 
+- How many clients you lose each month, and what they paid: [mrr-and-churn](../mrr-and-churn/)
 - SSL order still open after the service was cancelled: [ssl-not-issued](../ssl-not-issued/)
 - Refunded in full and the service still runs: [refunded-still-active](../refunded-still-active/)
 - PayPal still charging after the service was closed: [paypal-subscriptions](../paypal-subscriptions/)

@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 255 checks
+## Start here: one paste, 258 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -26,7 +26,7 @@ rows_found  query_file
 
 (Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: of the first 173 checks, 45 had rows on one and 29 on the other.
 
-Six queries are left out because a row count says nothing there: `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
+Eight queries are left out because a row count says nothing there: `mrr-and-churn/1` and `/2` are totals, `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
 ## Every folder
 
@@ -62,6 +62,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [invoice-numbers](invoice-numbers/) | The same invoice number on two invoices, numbers missing from the sequence, paid invoices with no number, a counter about to repeat |
 | [late-fees](late-fees/) | Late fees charged on the due date or twice, invoices left open only by the fee, fees that never came in, late invoices with no fee |
 | [mass-payment](mass-payment/) | Mass Payment leftovers: the extra invoice still open after the originals were paid, the same invoice on several, originals still unpaid or paid twice, credit that never reached the invoice |
+| [mrr-and-churn](mrr-and-churn/) | Monthly recurring revenue per currency and churn for the last 12 months, plus what makes them wrong: closed services with no date, active ones that will not pay, one client with too much of the total |
 | [not-terminated](not-terminated/) | Overdue accounts WHMCS never removes from the server: termination that fails every day, never tried or turned off, closed in WHMCS but maybe still hosted, trials that never end |
 | [old-payment-gateway](old-payment-gateway/) | Invoices, renewals, client profiles and saved cards left on a payment gateway you removed, and clients still on PayPal Basic or PayPal Checkout, which stop in 2027 |
 | [old-price-clients](old-price-clients/) | Clients still billed at the old price after an increase: services and add-ons under today's price, grouped for the Bulk Pricing Updater |

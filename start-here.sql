@@ -1985,6 +1985,101 @@ WHERE ABS(owes_now - mass_says) > 0.01
 ORDER BY mass_invoice, invoice_id
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'mrr-and-churn/3-closed-with-no-date.sql' AS query_file FROM (
+SELECT 'Hosting' AS type, h.id, h.userid, h.domain AS item, h.domainstatus AS status, h.regdate, h.nextduedate,
+       (SELECT DATE(MAX(i.datepaid)) FROM tblinvoiceitems ii JOIN tblinvoices i ON i.id = ii.invoiceid
+        WHERE ii.type = 'Hosting' AND ii.relid = h.id AND i.status = 'Paid') AS last_paid,
+       ROUND(h.amount / CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED), 2) AS mrr
+FROM tblhosting h
+WHERE h.domainstatus IN ('Terminated', 'Cancelled') AND COALESCE(h.termination_date, '0000-00-00') < '1000-01-01'
+  AND (h.nextduedate > h.regdate OR h.nextduedate < '1000-01-01') AND h.amount > 0 AND h.billingcycle IN ('Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially')
+UNION ALL
+SELECT 'Addon', a.id, h.userid, h.domain, a.status, a.regdate, a.nextduedate,
+       (SELECT DATE(MAX(i.datepaid)) FROM tblinvoiceitems ii JOIN tblinvoices i ON i.id = ii.invoiceid
+        WHERE ii.type = 'Addon' AND ii.relid = a.id AND i.status = 'Paid') AS last_paid,
+       ROUND(a.recurring / CAST(ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED), 2) AS mrr
+FROM tblhostingaddons a
+JOIN tblhosting h ON h.id = a.hostingid
+WHERE a.status IN ('Terminated', 'Cancelled') AND COALESCE(a.termination_date, '0000-00-00') < '1000-01-01'
+  AND (a.nextduedate > a.regdate OR a.nextduedate < '1000-01-01') AND a.recurring > 0 AND a.billingcycle IN ('Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially')
+ORDER BY nextduedate DESC, type, id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mrr-and-churn/4-counted-but-not-coming.sql' AS query_file FROM (
+SELECT r.type, r.id, r.userid, r.item, cur.code AS currency, ROUND(r.mrr, 2) AS mrr,
+       DATE(q.asked) AS asked_to_cancel, u.oldest_due AS unpaid_since
+FROM (
+  SELECT 'Hosting' AS type, h.id, h.userid, h.domain AS item, h.amount / CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED) AS mrr
+  FROM tblhosting h
+  WHERE h.domainstatus = 'Active'
+  UNION ALL
+  SELECT 'Addon', a.id, h.userid, h.domain, a.recurring / CAST(ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED)
+  FROM tblhostingaddons a
+  JOIN tblhosting h ON h.id = a.hostingid
+  WHERE a.status = 'Active'
+  UNION ALL
+  SELECT 'Domain', d.id, d.userid, d.domain, d.recurringamount / (12 * GREATEST(d.registrationperiod, 1))
+  FROM tbldomains d
+  WHERE d.status = 'Active' AND d.donotrenew = 0
+) r
+JOIN tblclients c ON c.id = r.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+LEFT JOIN (SELECT relid, MAX(date) AS asked FROM tblcancelrequests GROUP BY relid) q ON r.type = 'Hosting' AND q.relid = r.id
+LEFT JOIN (
+  SELECT ii.type, ii.relid, MIN(i.duedate) AS oldest_due
+  FROM tblinvoiceitems ii
+  JOIN tblinvoices i ON i.id = ii.invoiceid
+  WHERE i.status IN ('Unpaid', 'Payment Pending', 'Overdue') AND i.duedate > '1000-01-01' AND i.duedate <= CURDATE() - INTERVAL 30 DAY
+  GROUP BY ii.type, ii.relid
+) u ON u.type = r.type AND u.relid = r.id
+WHERE r.mrr > 0 AND (q.asked IS NOT NULL OR u.oldest_due IS NOT NULL)
+ORDER BY r.mrr DESC, r.type, r.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'mrr-and-churn/5-one-client-too-big.sql' AS query_file FROM (
+SELECT r.userid, cur.code AS currency, COUNT(*) AS items, ROUND(SUM(r.mrr), 2) AS mrr, ROUND(100 * SUM(r.mrr) / t.mrr, 1) AS pct_of_total
+FROM (
+  SELECT 'Hosting' AS type, h.id, h.userid, h.domain AS item, h.amount / CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED) AS mrr
+  FROM tblhosting h
+  WHERE h.domainstatus = 'Active'
+  UNION ALL
+  SELECT 'Addon', a.id, h.userid, h.domain, a.recurring / CAST(ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED)
+  FROM tblhostingaddons a
+  JOIN tblhosting h ON h.id = a.hostingid
+  WHERE a.status = 'Active'
+  UNION ALL
+  SELECT 'Domain', d.id, d.userid, d.domain, d.recurringamount / (12 * GREATEST(d.registrationperiod, 1))
+  FROM tbldomains d
+  WHERE d.status = 'Active' AND d.donotrenew = 0
+) r
+JOIN tblclients c ON c.id = r.userid
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN (
+  SELECT c2.currency, SUM(r2.mrr) AS mrr, COUNT(DISTINCT r2.userid) AS clients
+  FROM (
+    SELECT 'Hosting' AS type, h.id, h.userid, h.domain AS item, h.amount / CAST(ELT(FIELD(h.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED) AS mrr
+    FROM tblhosting h
+    WHERE h.domainstatus = 'Active'
+    UNION ALL
+    SELECT 'Addon', a.id, h.userid, h.domain, a.recurring / CAST(ELT(FIELD(a.billingcycle, 'Monthly', 'Quarterly', 'Semi-Annually', 'Annually', 'Biennially', 'Triennially'), 1, 3, 6, 12, 24, 36) AS UNSIGNED)
+    FROM tblhostingaddons a
+    JOIN tblhosting h ON h.id = a.hostingid
+    WHERE a.status = 'Active'
+    UNION ALL
+    SELECT 'Domain', d.id, d.userid, d.domain, d.recurringamount / (12 * GREATEST(d.registrationperiod, 1))
+    FROM tbldomains d
+    WHERE d.status = 'Active' AND d.donotrenew = 0
+  ) r2
+  JOIN tblclients c2 ON c2.id = r2.userid
+  WHERE r2.mrr > 0
+  GROUP BY c2.currency
+) t ON t.currency = c.currency AND t.clients >= 20
+WHERE r.mrr > 0
+GROUP BY r.userid, cur.code, t.mrr
+HAVING SUM(r.mrr) >= 0.1 * t.mrr
+ORDER BY pct_of_total DESC, r.userid
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'not-terminated/1-termination-keeps-failing.sql' AS query_file FROM (
 SELECT x.kind, x.item_id, x.userid AS client_id, x.name, x.status, x.nextduedate, f.failures, l.date AS last_failure,
        SUBSTRING(l.description, LOCATE(' - Error: ', l.description) + 10) AS last_error
