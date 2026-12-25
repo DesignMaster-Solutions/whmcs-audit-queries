@@ -170,7 +170,7 @@ INSERT INTO seed (invoiceid, userid, status, type, relid, amount, duedate) VALUE
  (513, 65, 'Unpaid', 'Setup', 52, 10, CURDATE() + INTERVAL 5 DAY), (513, 65, 'Unpaid', 'Setup', 21, 10, CURDATE() + INTERVAL 5 DAY),
  -- query 7
  (701, 81, 'Unpaid', 'Hosting', 71, 10, @d - INTERVAL 6 MONTH), (702, 81, 'Cancelled', 'Hosting', 71, 10, @d - INTERVAL 5 MONTH), (703, 81, 'Unpaid', 'Hosting', 71, 10, @d - INTERVAL 4 MONTH),
- (704, 81, 'Paid', 'Setup', 71, 10, @d - INTERVAL 6 MONTH), (705, 88, 'Paid', 'Hosting', 78, 10, @d - INTERVAL 1 MONTH), (706, 88, 'Unpaid', 'Hosting', 78, 10, CURDATE() + INTERVAL 9 DAY);
+ (704, 81, 'Paid', 'Setup', 71, 10, @d - INTERVAL 6 MONTH), (705, 88, 'Paid', 'Hosting', 78, 10, CURDATE() + INTERVAL 9 DAY - INTERVAL 1 MONTH), (706, 88, 'Unpaid', 'Hosting', 78, 10, CURDATE() + INTERVAL 9 DAY);
 -- Lines typed by hand have no type, no item and no date of their own.
 INSERT INTO seed (invoiceid, userid, status, type, relid, amount, invoicedue, description) VALUES
  (601, 12, 'Paid', '', 0, 100, '2020-03-02', 'Hosting yearly.test, second year'),
