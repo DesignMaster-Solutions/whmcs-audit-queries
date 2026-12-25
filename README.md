@@ -12,7 +12,7 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 248 checks
+## Start here: one paste, 255 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -48,6 +48,7 @@ Six queries are left out because a row count says nothing there: `tax-not-charge
 | [product-not-showing](product-not-showing/) | Why clients cannot find or order something: visible product in a hidden group, out of stock, no price, add-on on no product, groups with no payment method in common, upgrades that lead nowhere |
 | [account-credit](account-credit/) | Overdue invoices the client's own credit already pays, "Overpayment" credit with no money behind it, balances the credit log does not explain |
 | [cve-2026-138269](cve-2026-138269/) | Signs that the December 2026 WHMCS payment flaw was used on you: unpatched version, orders at zero or below, negative invoices and quantities, new orders and added funds marked Paid with no payment |
+| [database-too-big](database-too-big/) | What fills a WHMCS database: the biggest tables, logs kept for years, cron counters that only say 0, debug logging left on, one hook writing the same line thousands of times, heavy saved e-mails, and which tables are safe to trim |
 | [discount-not-ended](discount-not-ended/) | Promo discounts that outlived the code: price still low after the code was deleted or used up, more discounts than allowed, clients about to go to full price, codes attached that never lowered the price |
 | [domain-not-renewed](domain-not-renewed/) | Domains whose renewal the client paid and that never renewed, the registrar error behind each one, and domains that expire before their next invoice |
 | [domain-renewal-price](domain-renewal-price/) | Domains still renewing at an old price, renewals or registrations at 0.00, extensions that cannot be renewed, swapped prices, free transfers |

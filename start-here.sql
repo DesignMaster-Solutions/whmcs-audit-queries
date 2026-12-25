@@ -882,6 +882,78 @@ WHERE i.status = 'Paid' AND f.funds - COALESCE(m.received, 0) > 0.01
 ORDER BY i.id DESC
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/1-big-tables.sql' AS query_file FROM (
+SELECT t.table_name AS table_name,
+  ROUND((t.data_length + t.index_length) / 1048576, 1) AS mb,
+  ROUND(t.data_free / 1048576, 1) AS empty_mb
+FROM information_schema.tables t
+WHERE t.table_schema = DATABASE()
+  AND t.data_length + t.index_length + t.data_free >= 20 * 1048576
+ORDER BY t.data_length + t.index_length + t.data_free DESC, t.table_name
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/2-old-log-rows.sql' AS query_file FROM (
+SELECT l.log_table, COUNT(*) AS rows_over_a_year, MIN(l.day) AS oldest
+FROM (SELECT 'tblactivitylog' AS log_table, date AS day FROM tblactivitylog
+      UNION ALL SELECT 'tbladminlog', logintime FROM tbladminlog
+      UNION ALL SELECT 'tblemails', date FROM tblemails
+      UNION ALL SELECT 'tblgatewaylog', date FROM tblgatewaylog
+      UNION ALL SELECT 'tbllog_register', created_at FROM tbllog_register
+      UNION ALL SELECT 'tblmodulelog', date FROM tblmodulelog
+      UNION ALL SELECT 'tblticketmaillog', date FROM tblticketmaillog
+      UNION ALL SELECT 'tblwhoislog', date FROM tblwhoislog) l
+WHERE l.day < (SELECT MAX(date) FROM tblactivitylog) - INTERVAL 1 YEAR
+GROUP BY l.log_table
+ORDER BY rows_over_a_year DESC, l.log_table
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/3-cron-zero-counters.sql' AS query_file FROM (
+SELECT r.namespace, MAX(r.name) AS name, COUNT(*) AS zero_rows,
+  SUM(r.created_at < (SELECT MAX(created_at) FROM tbllog_register) - INTERVAL 90 DAY) AS over_90_days,
+  MIN(r.created_at) AS oldest
+FROM tbllog_register r
+WHERE r.namespace_value = '0'
+GROUP BY r.namespace
+HAVING COUNT(*) >= 10000
+ORDER BY zero_rows DESC, r.namespace
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/4-logging-left-on.sql' AS query_file FROM (
+SELECT setting, value, updated_at AS last_changed,
+  CASE setting WHEN 'ModuleDebugMode' THEN 'System Logs > Module Log' ELSE 'General Settings > Other' END AS where_to_turn_off
+FROM tblconfiguration
+WHERE setting IN ('ModuleDebugMode', 'LogErrors', 'SQLErrorReporting', 'DisplayErrors', 'HooksDebugMode')
+  AND value NOT IN ('', '0', 'off')
+ORDER BY setting
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/5-same-activity-line.sql' AS query_file FROM (
+SELECT LEFT(a.description, 100) AS line_start, COUNT(*) AS times, MAX(a.date) AS last_seen
+FROM tblactivitylog a
+WHERE a.date >= (SELECT MAX(date) FROM tblactivitylog) - INTERVAL 30 DAY
+GROUP BY LEFT(a.description, 100)
+HAVING COUNT(*) >= 500
+ORDER BY times DESC, line_start
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/6-file-that-keeps-failing.sql' AS query_file FROM (
+SELECT e.filename, COUNT(*) AS errors, COUNT(DISTINCT e.message) AS different_messages, MIN(e.message) AS example,
+  MIN(e.created_at) AS first_seen, MAX(e.created_at) AS last_seen
+FROM tblerrorlog e
+GROUP BY e.filename
+HAVING COUNT(*) >= 500
+ORDER BY errors DESC, e.filename
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'database-too-big/7-heavy-emails.sql' AS query_file FROM (
+SELECT m.subject, COUNT(*) AS emails, ROUND(SUM(LENGTH(m.message)) / 1048576, 1) AS mb,
+  SUM(m.message LIKE '%;base64,%') AS pasted_images, MAX(m.date) AS last_sent
+FROM tblemails m
+WHERE LENGTH(m.message) >= 102400
+GROUP BY m.subject
+ORDER BY SUM(LENGTH(m.message)) DESC, m.subject
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'discount-not-ended/1-code-gone-price-still-discounted.sql' AS query_file FROM (
 SELECT h.id AS service_id, h.userid, p.name AS product, h.billingcycle, h.nextduedate, d.invoice_id AS last_discounted_invoice,
        d.full_price, h.amount AS billed_now, d.full_price - h.amount AS lost_per_renewal

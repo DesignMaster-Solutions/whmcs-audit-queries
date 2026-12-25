@@ -1,0 +1,3 @@
+filename	errors	different_messages	example	first_seen	last_seen
+includes/hooks/mail.php	501	1	Undefined array key "id"	2026-06-01 08:00:00	2026-06-01 08:04:10
+includes/hooks/shop.php	500	2	Constant A already defined	2026-06-01 08:00:00	2026-06-01 08:08:19

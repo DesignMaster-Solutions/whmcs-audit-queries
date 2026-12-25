@@ -1,0 +1,6 @@
+setting	value	last_changed	where_to_turn_off
+DisplayErrors	1	2026-02-03 10:00:00	General Settings > Other
+HooksDebugMode	on	2026-02-04 10:00:00	General Settings > Other
+LogErrors	on	2019-03-11 13:11:24	General Settings > Other
+ModuleDebugMode	on	2026-02-01 10:00:00	System Logs > Module Log
+SQLErrorReporting	on	2026-02-02 10:00:00	General Settings > Other
