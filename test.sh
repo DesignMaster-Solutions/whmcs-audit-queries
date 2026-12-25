@@ -20,7 +20,7 @@ test_folder() {
     else exp=$(cat "$dir/test/expected-$n.tsv"); fi
     if diff -u <(printf '%s\n' "$exp") <({ before "$n"; cat "$q"; } | $MYSQL -B "$db"); then echo "ok   $q"; else echo "FAIL $q"; fail=1; fi
     # start-here.sql must report as many rows as the query itself returns (header line excluded).
-    case $q in fake-signups/4-*|before-merging-clients/[12]-*|tax-not-charged/1-*|free-domain-renewals/[23]-*|mrr-and-churn/[12]-*) continue ;; esac
+    case $q in fake-signups/4-*|before-merging-clients/[12]-*|tax-not-charged/1-*|free-domain-renewals/[23]-*|mrr-and-churn/[12]-*|year-end-accounting/[1-4]-*) continue ;; esac
     [ ! -f "$dir/test/before-$n.sql" ] || counts+=$'\n'$({ before "$n"; ./build-start-here.sh "$q"; } | $MYSQL -B -N "$db")
     rows=$(($(printf '%s\n' "$exp" | wc -l) - 1))
     if ! grep -qxF "$rows"$'\t'"$q" <<< "$counts"; then echo "FAIL start-here.sql: $q should count $rows"; fail=1; fi

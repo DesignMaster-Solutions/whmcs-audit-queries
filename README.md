@@ -12,7 +12,9 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
-## Start here: one paste, 258 checks
+**Closing the year?** Receivables, client credit and deferred revenue as they were on December 31, even if you only look in January: [year-end-accounting](year-end-accounting/).
+
+## Start here: one paste, 259 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -26,7 +28,7 @@ rows_found  query_file
 
 (Format example, not real data.) Open the file named in `query_file` to see the rows, and that folder's README for what they mean and how to fix them. On our own two live installs (MariaDB 10.11 and MySQL 9.7) it finished in seconds: of the first 173 checks, 45 had rows on one and 29 on the other.
 
-Eight queries are left out because a row count says nothing there: `mrr-and-churn/1` and `/2` are totals, `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
+Twelve queries are left out because a row count says nothing there: `mrr-and-churn/1` and `/2` and `year-end-accounting/1` to `/4` are totals, `tax-not-charged/1` and `free-domain-renewals/3` show settings, `free-domain-renewals/2` lists healthy domains too, and `fake-signups/4` and `before-merging-clients/1` and `/2` need client IDs from you.
 
 ## Every folder
 
@@ -84,6 +86,7 @@ Eight queries are left out because a row count says nothing there: `mrr-and-chur
 | [wrong-server](wrong-server/) | Services with no server, a deleted or disabled one, or one of another module, plans whose next order has no server, full servers, two services on one account |
 | [usage-not-billed](usage-not-billed/) | Usage nobody pays for: accounts over their disk or bandwidth, overages and metrics that never reach an invoice, usage WHMCS stopped reading, accounts still on the server after the service was cancelled |
 | [work-not-billed](work-not-billed/) | Billable items and accepted quotes that never became an invoice: left on "don't invoice", missed by the cron, waiting for a renewal that is not coming, on a cancelled invoice |
+| [year-end-accounting](year-end-accounting/) | What your accountant asks for on December 31: receivables and client credit as they were that day, a 12-month rollforward, deferred revenue, and the invoices whose dates would make it wrong |
 
 Chasing a problem none of these catches? [Request a check](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=request-a-check.yml) in plain words, no SQL needed. A query errors or lists the wrong rows on your database? [Tell us here](https://github.com/DesignMaster-Solutions/whmcs-audit-queries/issues/new?template=query-wrong-result.yml).
 

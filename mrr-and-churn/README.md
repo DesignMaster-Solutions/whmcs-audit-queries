@@ -50,6 +50,7 @@ Two live installs on WHMCS 9.1.3. Query 3 found 4 rows on one and 3 on the other
 
 ## Related
 
+- What clients owed you on December 31, and revenue paid in advance: [year-end-accounting](../year-end-accounting/)
 - Active, and never invoiced: [unbilled-services](../unbilled-services/)
 - Still paying the old price: [old-price-clients](../old-price-clients/)
 - Discounts that never ended: [discount-not-ended](../discount-not-ended/)

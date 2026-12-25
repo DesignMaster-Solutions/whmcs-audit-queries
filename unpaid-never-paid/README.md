@@ -31,6 +31,7 @@ Before you give up on a client, check that the invoice was ever sent: [../emails
 
 ## Full guide and the addon
 
+- What clients owed you on a past day, such as December 31: [year-end-accounting](../year-end-accounting/)
 - The client owes and the service is still online: [overdue-not-suspended](../overdue-not-suspended/)
 - Step-by-step guide: [Find the unpaid WHMCS invoices nobody will ever pay](https://www.designmastersolutions.com/whmcs-addons/unpaid-invoices-never-paid/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Free, to see the numbers first: [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) runs the billing checks inside the WHMCS admin and shows how many records each one finds and the amount per currency. It never changes a record.
