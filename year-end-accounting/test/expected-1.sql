@@ -13,7 +13,7 @@ UNION ALL SELECT 2, 6, @m - INTERVAL 2 MONTH, @c - INTERVAL 30 DAY, '1-30', '6.0
 UNION ALL SELECT 2, 25, @c - INTERVAL 11 DAY, @c - INTERVAL 6 DAY, '1-30', '-2.00', 'still open', '1202.00', 'USD', '1517.00'
 UNION ALL SELECT 2, 33, @c - INTERVAL 13 DAY, @c - INTERVAL 3 DAY, '1-30', '18.00', 'still open', '1202.00', 'USD', '1517.00'
 UNION ALL SELECT 2, 5, @c - INTERVAL 21 DAY, @c - INTERVAL 1 DAY, '1-30', '45.00', CONCAT('cancelled ', @c + INTERVAL 2 DAY), '1202.00', 'USD', '1517.00'
-UNION ALL SELECT 2, 4, @c, @c, 'not due', '10.00', 'still open', '1202.00', 'USD', '1517.00'
+UNION ALL SELECT 2, 4, DATE(@c), DATE(@c), 'not due', '10.00', 'still open', '1202.00', 'USD', '1517.00'
 UNION ALL SELECT 1, 3, @m - INTERVAL 2 MONTH, @c - INTERVAL 31 DAY, '31-60', '50.00', CONCAT('paid ', @c + INTERVAL 3 DAY), '315.00', 'USD', '1517.00'
 UNION ALL SELECT 1, 1, @c - INTERVAL 20 DAY, @c - INTERVAL 10 DAY, '1-30', '100.00', 'still open', '315.00', 'USD', '1517.00'
 UNION ALL SELECT 1, 14, @c - INTERVAL 16 DAY, @c - INTERVAL 5 DAY, '1-30', '15.00', 'still open', '315.00', 'USD', '1517.00'
