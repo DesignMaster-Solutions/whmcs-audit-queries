@@ -12,9 +12,11 @@ Every query here:
 
 **Security, December 2026:** WHMCS fixed a flaw that marks invoices as paid without a payment, and says it is being exploited. Update first, then check whether it was used on you: [cve-2026-138269](cve-2026-138269/). Who can log in to your admin area, and who did: [admin-access](admin-access/).
 
+**E-invoicing in 2027?** The clients whose Tax ID, VAT number or address an e-invoice would refuse: [e-invoice-client-data](e-invoice-client-data/).
+
 **Closing the year?** Receivables, client credit and deferred revenue as they were on December 31, even if you only look in January: [year-end-accounting](year-end-accounting/).
 
-## Start here: one paste, 259 checks
+## Start here: one paste, 264 checks
 
 Not sure which problem you have? Paste [start-here.sql](start-here.sql) into phpMyAdmin or run `mysql -t your_whmcs_copy < start-here.sql`. It returns one table with how many rows each query finds, problems first:
 
@@ -46,6 +48,7 @@ Twelve queries are left out because a row count says nothing there: `mrr-and-chu
 | [cron-not-running](cron-not-running/) | Why everything stopped at once: cron no longer called, daily run skipped or dead halfway, days missed, one task left behind |
 | [configurable-options](configurable-options/) | Configurable options sold and not billed: selected but missing from the recurring amount, 0.00 on one billing cycle, no price in a currency, prices that swap between cycles, options the product no longer has |
 | [currency-missing-prices](currency-missing-prices/) | Products, add-ons and domain extensions with no price in a second currency, cycles disabled or 0.00 there but sold in the default one |
+| [e-invoice-client-data](e-invoice-client-data/) | Clients an e-invoice would refuse: Tax ID empty or typed in a custom field, VAT number with no country prefix, tax exempt with no number, incomplete address, a billing contact that drops the company name |
 | [exchange-rates](exchange-rates/) | Second-currency money at the wrong rate: a rate still at 1.00000 or no longer updated, prices that did not follow it, clients billed the default number, transactions saved at the wrong rate, gateways converting to a deleted currency |
 | [product-not-showing](product-not-showing/) | Why clients cannot find or order something: visible product in a hidden group, out of stock, no price, add-on on no product, groups with no payment method in common, upgrades that lead nowhere |
 | [account-credit](account-credit/) | Overdue invoices the client's own credit already pays, "Overpayment" credit with no money behind it, balances the credit log does not explain |

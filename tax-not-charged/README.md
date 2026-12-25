@@ -25,6 +25,7 @@ On one of our two live WHMCS, Tax Support was on with no rule at all: query 1 re
 
 ## Full guide and the addon
 
+- Tax exempt with no Tax ID, VAT numbers an e-invoice would refuse: [e-invoice-client-data](../e-invoice-client-data/)
 - Open invoices still at the old tax rate, or with the wrong tax: [invoice-amount-wrong](../invoice-amount-wrong/)
 - Step-by-step guide: [Find why WHMCS is not charging tax](https://www.designmastersolutions.com/whmcs-addons/whmcs-not-charging-tax/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - The same tax checks inside the WHMCS admin, run only when your store charges tax, with the rest of the catalog checks: [Brasa Pricing Audit on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9275-brasa-pricing-audit?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace).

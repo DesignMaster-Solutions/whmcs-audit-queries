@@ -27,5 +27,6 @@ Grouping Gmail addresses without dots and `+tags` is the classic way to find dup
 
 ## Full guide and the addon
 
+- Tax IDs that are empty or written wrong, before e-invoicing: [e-invoice-client-data](../e-invoice-client-data/)
 - Step-by-step guide: [How to find duplicate clients in WHMCS](https://www.designmastersolutions.com/whmcs-addons/find-duplicate-clients/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace), and what to check before merging: [Before you merge two WHMCS clients](https://www.designmastersolutions.com/whmcs-addons/before-merging-clients/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - The same comparisons and more inside the WHMCS admin, with what each account holds, which one to keep and an e-mail when a new group appears. It never merges anything: [Brasa Duplicate Clients on the WHMCS Marketplace](https://marketplace.whmcs.com/product/9274-brasa-duplicate-clients?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)

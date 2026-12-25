@@ -63,6 +63,7 @@ Two live installs on WHMCS 9.1.3, one on MariaDB 10.11 and one on MySQL 9.7. Que
 - How much comes in every month, and how much you lose: [mrr-and-churn](../mrr-and-churn/)
 - Open invoices nobody will pay: [unpaid-never-paid](../unpaid-never-paid/)
 - Credit with no money behind it: [account-credit](../account-credit/)
+- E-invoices from January on: [e-invoice-client-data](../e-invoice-client-data/)
 - Tax missing from the invoices: [tax-not-charged](../tax-not-charged/)
 - All guides: [WHMCS billing guides](https://www.designmastersolutions.com/whmcs-addons/?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace)
 - Our addons do not make accounting reports. [Brasa Billing Audit Lite](https://marketplace.whmcs.com/product/9476-brasa-billing-audit-lite?utm_source=github&utm_medium=referral&utm_campaign=whmcs-marketplace) (free) runs inside the WHMCS admin and counts the billing records that do not add up, such as payments booked twice.

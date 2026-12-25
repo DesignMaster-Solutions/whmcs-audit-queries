@@ -1283,6 +1283,109 @@ GROUP BY kind, ii.relid, ii.duedate
 HAVING COUNT(DISTINCT i.id) > 1 AND SUM(i.status <> 'Paid') > 0
 ) AS q
 UNION ALL
+SELECT COUNT(*) AS rows_found, 'e-invoice-client-data/1-no-usable-tax-id.sql' AS query_file FROM (
+SELECT c.id AS client_id, c.companyname, c.country, c.tax_id,
+       CASE WHEN TRIM(c.tax_id) = '' THEN 'empty'
+            WHEN c.tax_id NOT REGEXP '[1-9]' THEN 'not a number'
+            WHEN CHAR_LENGTH(TRIM(c.tax_id)) NOT BETWEEN 5 AND 20 THEN 'not 5 to 20 characters'
+            ELSE 'character not allowed' END AS problem,
+       f.custom_field, b.last_invoice
+FROM tblclients c
+JOIN (SELECT userid, MAX(date) AS last_invoice FROM tblinvoices
+      WHERE status NOT IN ('Draft', 'Cancelled') AND subtotal > 0 AND date >= CURDATE() - INTERVAL 13 MONTH
+      GROUP BY userid) b ON b.userid = c.id
+LEFT JOIN (SELECT v.relid AS client_id, GROUP_CONCAT(d.fieldname, ': ', v.value ORDER BY d.id SEPARATOR ', ') AS custom_field
+           FROM tblcustomfields d
+           JOIN tblcustomfieldsvalues v ON v.fieldid = d.id
+           WHERE d.type = 'client' AND CHAR_LENGTH(REGEXP_REPLACE(v.value, '[^0-9]', '')) >= 5
+             AND CONCAT(' ', LOWER(d.fieldname), ' ') REGEXP '[^a-z](vat|tax|tva|btw|mva|moms|ust|steuer|iva|nif|cif|nip|siren|siret|cnpj|cpf|gst|abn|cuit|rfc|rut|nit|kvk)([^a-z]|id|no|nr|num)'
+           GROUP BY v.relid) f ON f.client_id = c.id
+WHERE c.status = 'Active'
+  AND ((TRIM(c.companyname) <> '' AND c.country <> 'US') OR f.client_id IS NOT NULL)
+  AND (TRIM(c.tax_id) NOT REGEXP '^[A-Za-z0-9 ./-]{5,20}$' OR c.tax_id NOT REGEXP '[1-9]')
+ORDER BY f.client_id IS NULL, c.country, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'e-invoice-client-data/2-vat-number-wrong-for-country.sql' AS query_file FROM (
+SELECT n.client_id, n.companyname, n.country, n.tax_id,
+       CASE WHEN LEFT(n.num, 2) <> n.prefix AND CONVERT(CONCAT(n.country, ':', n.prefix, n.num) USING utf8mb4) COLLATE utf8mb4_unicode_ci REGEXP r.formats
+              THEN CONCAT('no prefix, should be ', n.prefix, n.num)
+            WHEN CONVERT(CONCAT(LEFT(n.num, 2), ':', n.num) USING utf8mb4) COLLATE utf8mb4_unicode_ci REGEXP r.formats
+              THEN CONCAT('number from another country: ', LEFT(n.num, 2))
+            ELSE 'not a VAT number of this country' END AS problem,
+       n.last_invoice
+FROM (
+  SELECT c.id AS client_id, c.companyname, c.country, c.tax_id, b.last_invoice,
+         IF(c.country = 'GR', 'EL', c.country) AS prefix, REGEXP_REPLACE(UPPER(c.tax_id), '[^A-Z0-9]', '') AS num
+  FROM tblclients c
+  JOIN (SELECT userid, MAX(date) AS last_invoice FROM tblinvoices
+        WHERE status NOT IN ('Draft', 'Cancelled') AND subtotal > 0 AND date >= CURDATE() - INTERVAL 13 MONTH
+        GROUP BY userid) b ON b.userid = c.id
+  WHERE c.status = 'Active' AND TRIM(c.companyname) <> ''
+    AND c.country IN ('AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK')
+    AND TRIM(c.tax_id) REGEXP '^[A-Za-z0-9 ./-]{5,20}$' AND c.tax_id REGEXP '[1-9]'
+) n
+CROSS JOIN (SELECT CONCAT('^(AT:ATU[A-Z0-9]{8}|BE:BE[01][0-9]{9}|BG:BG[0-9]{9,10}|CY:CY[0-9]{8}[A-Z]|CZ:CZ[0-9]{8,10}|DE:DE[0-9]{9}|DK:DK[0-9]{8}|EE:EE[0-9]{9}|',
+  'ES:ES[A-Z0-9][0-9]{7}[A-Z0-9]|FI:FI[0-9]{8}|FR:FR[A-Z0-9]{2}[0-9]{9}|(GR|EL):EL[0-9]{9}|HR:HR[0-9]{11}|HU:HU[0-9]{8}|IE:IE([0-9][A-Z0-9][0-9]{5}[A-Z]|[0-9]{7}[A-Z]{2})|',
+  'IT:IT[0-9]{11}|LT:LT([0-9]{9}|[0-9]{12})|LU:LU[0-9]{8}|LV:LV[0-9]{11}|MT:MT[0-9]{8}|NL:NL[A-Z0-9]{12}|PL:PL[0-9]{10}|PT:PT[0-9]{9}|RO:RO[0-9]{2,10}|SE:SE[0-9]{12}|',
+  'SI:SI[0-9]{8}|SK:SK[0-9]{10}|(GB|XI):(GB|XI)([0-9]{9}|[0-9]{12}|(GD|HA)[0-9]{3}))$') AS formats) r
+WHERE CONVERT(CONCAT(n.country, ':', n.num) USING utf8mb4) COLLATE utf8mb4_unicode_ci NOT REGEXP r.formats
+ORDER BY problem, n.country, n.client_id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'e-invoice-client-data/3-tax-exempt-with-no-tax-id.sql' AS query_file FROM (
+SELECT c.id AS client_id, TRIM(CONCAT(c.firstname, ' ', c.lastname)) AS name, c.companyname, c.country, c.tax_id,
+       SUM(i.subtotal) AS billed_without_tax, cur.code AS currency, MAX(i.date) AS last_invoice
+FROM tblclients c
+JOIN tblcurrencies cur ON cur.id = c.currency
+JOIN tblinvoices i ON i.userid = c.id AND i.status NOT IN ('Draft', 'Cancelled') AND i.subtotal > 0 AND i.tax + i.tax2 = 0
+                  AND i.date >= CURDATE() - INTERVAL 13 MONTH
+WHERE c.status = 'Active' AND c.taxexempt = 1
+  AND (TRIM(c.tax_id) NOT REGEXP '^[A-Za-z0-9 ./-]{5,20}$' OR c.tax_id NOT REGEXP '[1-9]')
+  AND EXISTS (SELECT 1 FROM tblconfiguration s WHERE s.setting = 'TaxEnabled' AND s.value = 'on')
+  AND NOT EXISTS (SELECT 1 FROM tblinvoiceitems it WHERE it.invoiceid = i.id AND it.type IN ('Invoice', 'AddFunds'))
+GROUP BY c.id, c.firstname, c.lastname, c.companyname, c.country, c.tax_id, cur.code
+ORDER BY cur.code, billed_without_tax DESC, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'e-invoice-client-data/4-address-incomplete.sql' AS query_file FROM (
+SELECT c.id AS client_id, TRIM(CONCAT(c.firstname, ' ', c.lastname)) AS name, c.companyname, c.country,
+       CONCAT_WS(', ',
+         IF(CONCAT(c.firstname, c.lastname, c.companyname) REGEXP '^[ .-]*$', 'name', NULL),
+         IF(LOWER(TRIM(c.address1)) IN ('', '.', '-', '--', 'x', 'xx', 'xxx', 'n/a', 'na', 'none', 'test', '0'), 'address', NULL),
+         IF(LOWER(TRIM(c.city)) IN ('', '.', '-', '--', 'x', 'xx', 'xxx', 'n/a', 'na', 'none', 'test', '0'), 'city', NULL),
+         IF(c.country IN ('AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK')
+            AND (c.postcode NOT REGEXP '[1-9]' OR CHAR_LENGTH(TRIM(c.postcode)) < 4), 'postcode', NULL),
+         IF(c.country NOT REGEXP '^[A-Z]{2}$', 'country', NULL)) AS missing,
+       b.last_invoice
+FROM tblclients c
+JOIN (SELECT userid, MAX(date) AS last_invoice FROM tblinvoices
+      WHERE status NOT IN ('Draft', 'Cancelled') AND subtotal > 0 AND date >= CURDATE() - INTERVAL 13 MONTH
+      GROUP BY userid) b ON b.userid = c.id
+WHERE c.status = 'Active'
+HAVING missing <> ''
+ORDER BY c.country, c.id
+) AS q
+UNION ALL
+SELECT COUNT(*) AS rows_found, 'e-invoice-client-data/5-billing-contact-on-invoices.sql' AS query_file FROM (
+SELECT c.id AS client_id, c.companyname, c.tax_id, c.country,
+       k.id AS contact_id, k.companyname AS contact_company, k.tax_id AS contact_tax_id, k.country AS contact_country,
+       CONCAT_WS(', ',
+         IF(TRIM(k.tax_id) = '' AND TRIM(c.tax_id) <> '', 'contact has no Tax ID', NULL),
+         IF(TRIM(k.tax_id) <> '' AND TRIM(c.tax_id) <> '' AND REGEXP_REPLACE(UPPER(k.tax_id), '[^A-Z0-9]', '') <> REGEXP_REPLACE(UPPER(c.tax_id), '[^A-Z0-9]', ''), 'another Tax ID', NULL),
+         IF(TRIM(k.companyname) = '' AND TRIM(c.companyname) <> '', 'contact has no company name', NULL),
+         IF(k.country <> c.country, 'another country', NULL)) AS problem,
+       b.last_invoice
+FROM tblclients c
+JOIN tblcontacts k ON k.id = c.billingcid AND k.userid = c.id
+JOIN (SELECT userid, MAX(date) AS last_invoice FROM tblinvoices
+      WHERE status NOT IN ('Draft', 'Cancelled') AND subtotal > 0 AND date >= CURDATE() - INTERVAL 13 MONTH
+      GROUP BY userid) b ON b.userid = c.id
+WHERE c.status = 'Active'
+HAVING problem <> ''
+ORDER BY c.id
+) AS q
+UNION ALL
 SELECT COUNT(*) AS rows_found, 'emails-not-sent/1-email-switched-off.sql' AS query_file FROM (
 SELECT x.switched_off, x.where_to_fix
 FROM (
