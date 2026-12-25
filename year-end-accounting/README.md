@@ -43,7 +43,7 @@ WHMCS has [no report](https://docs.whmcs.com/9-1/system/reports/) for deferred r
 
 ## Seen on our own installs
 
-Two live installs on WHMCS 9.1.3, one on MariaDB 10.11 and one on MySQL 9.7. Queries 1 and 2 gave the same total to the cent on both, for two different closing days. Query 5 found four rows on one and three on the other: six cancelled invoices with no cancel date, and one payment dated the day after the month ended.
+Two live installs on WHMCS 9.1.3, one on MariaDB 10.11 and one on MySQL 9.7. Queries 1 and 2 gave the same total to the cent on both, for two different closing days. Query 5 found four rows on one and three on the other: six cancelled invoices with no cancel date, and one payment dated the day after the month ended. Neither install has prices with tax included, so that part of query 4 was only seen on synthetic data.
 
 ## Limits
 
